@@ -10,9 +10,9 @@
   --line: #111111;
   --line-subtle: rgba(0, 0, 0, 0.14);
   --wf-idle: #aeaeae;
-  --font-brand: "Silkscreen", ui-monospace, monospace;
-  --font-display: "Pixelify Sans", "DM Sans", sans-serif;
-  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-brand: "Futura", "Jost", "Century Gothic", "Avenir Next", sans-serif;
+  --font-display: "Futura", "Jost", "Century Gothic", "Avenir Next", sans-serif;
+  --font-body: "Futura", "Jost", "Century Gothic", "Avenir Next", sans-serif;
 }
 
 *,
@@ -88,20 +88,156 @@ select:focus-visible,
   flex-shrink: 0;
 }
 
-.ytx-brand-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  object-fit: cover;
-  border: 1.5px solid var(--ink);
+.ytx-logo-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ink);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ytx-brand:hover .ytx-logo-mark {
+  transform: scale(1.06) rotate(-2deg);
+}
+
+.ytx-logo-svg {
+  display: block;
+  overflow: visible;
+}
+
+.ytx-clef-stroke {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: ytx-clef-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+.ytx-clef-shimmer {
+  stroke-dasharray: 16 100;
+  stroke-dashoffset: 116;
+  opacity: 0;
+}
+
+.ytx-logo-mark.is-playing .ytx-clef-shimmer {
+  opacity: 0.72;
+  animation: ytx-clef-flow 2s linear infinite;
+}
+
+.ytx-clef-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ytx-bulb-pop 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
+}
+
+.ytx-logo-mark.is-playing .ytx-clef-bulb {
+  animation: ytx-bulb-beat 0.85s ease-in-out infinite;
+}
+
+.ytx-clef-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ytx-dot-idle 3s ease-in-out infinite;
+}
+
+.ytx-clef-dot.dot-right {
+  animation-delay: 0.55s;
+}
+
+.ytx-logo-mark.is-playing .ytx-clef-dot.dot-left {
+  animation: ytx-dot-beat 0.85s ease-in-out infinite;
+}
+
+.ytx-logo-mark.is-playing .ytx-clef-dot.dot-right {
+  animation: ytx-dot-beat 0.85s ease-in-out infinite 0.42s;
+}
+
+@keyframes ytx-clef-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ytx-clef-flow {
+  from {
+    stroke-dashoffset: 116;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ytx-bulb-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ytx-bulb-beat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes ytx-dot-idle {
+  0%, 100% {
+    transform: translateY(0px);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 1;
+  }
+}
+
+@keyframes ytx-dot-beat {
+  0%, 100% {
+    transform: translateY(1.5px) scale(0.92);
+    opacity: 0.72;
+  }
+  45% {
+    transform: translateY(-4px) scale(1.16);
+    opacity: 1;
+  }
+}
+
+.ytx-brand-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
 }
 
 .ytx-brand-wordmark {
   font-family: var(--font-brand);
-  font-size: 1.08rem;
+  font-size: 1.18rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--ink);
+  line-height: 0.96;
+}
+
+.ytx-brand-sub {
+  font-family: var(--font-brand);
+  font-size: 0.54rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  line-height: 1;
 }
 
 .ytx-search-form {
@@ -197,7 +333,8 @@ select:focus-visible,
   background: var(--ink);
   color: #fff;
   font-family: var(--font-brand);
-  font-size: 0.56rem;
+  font-size: 0.62rem;
+  font-weight: 600;
   line-height: 16px;
   text-align: center;
 }
@@ -417,8 +554,10 @@ select:focus-visible,
 .tt-rpm,
 .tt-label-rpm {
   font-family: var(--font-brand);
-  font-size: 0.42rem;
-  letter-spacing: 0.02em;
+  font-size: 0.48rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: #111;
 }
 
@@ -613,7 +752,9 @@ select:focus-visible,
 
 .tt-dial-label {
   font-family: var(--font-brand);
-  font-size: 0.56rem;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: #111;
 }
 
@@ -668,9 +809,10 @@ select:focus-visible,
 .ytx-now-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 2.3vw, 2.05rem);
-  font-weight: 700;
-  line-height: 1.08;
+  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -679,7 +821,9 @@ select:focus-visible,
 
 .ytx-now-meta {
   margin: 6px 0 0;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0.015em;
   color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -690,13 +834,15 @@ select:focus-visible,
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   background: none;
   border: none;
   padding: 4px 2px;
   cursor: pointer;
   font-family: var(--font-brand);
-  font-size: 0.92rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--ink);
 }
 
@@ -720,8 +866,10 @@ select:focus-visible,
 .ytx-tagline {
   margin: 2px 0 0;
   font-size: 0.78rem;
+  font-weight: 500;
   color: var(--ink-muted);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* Interactive Waveform Scrubber */
@@ -736,9 +884,11 @@ select:focus-visible,
 
 .wf-time {
   font-family: var(--font-brand);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--ink);
-  min-width: 40px;
+  min-width: 42px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -902,9 +1052,10 @@ select:focus-visible,
 .ytx-heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 3.2vw, 2.85rem);
-  font-weight: 700;
-  line-height: 1.02;
+  font-size: clamp(2.1rem, 3.3vw, 2.95rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.04;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -914,7 +1065,10 @@ select:focus-visible,
   background: none;
   padding: 6px 0;
   font-family: var(--font-brand);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -943,14 +1097,16 @@ select:focus-visible,
 
 .ytx-cat-btn {
   flex: 0 0 auto;
-  padding: 6px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
   background: transparent;
   color: var(--ink);
   font-family: var(--font-brand);
-  font-size: 0.7rem;
-  letter-spacing: 0.01em;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -1049,8 +1205,9 @@ select:focus-visible,
 .ytx-list-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 700;
+  font-size: 1.48rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
@@ -1381,7 +1538,12 @@ select:focus-visible,
   }
 
   .ytx-brand-wordmark {
-    font-size: 0.92rem;
+    font-size: 0.96rem;
+    letter-spacing: 0.1em;
+  }
+
+  .ytx-brand-sub {
+    display: none;
   }
 
   .ytx-search-form {
@@ -1493,10 +1655,15 @@ select:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .tt-vinyl,
   .wf-track.is-playing .wf-bar.filled,
-  .ytx-spin {
+  .ytx-spin,
+  .ytx-clef-stroke,
+  .ytx-clef-shimmer,
+  .ytx-clef-bulb,
+  .ytx-clef-dot {
     animation: none !important;
   }
-  .tt-tonearm {
+  .tt-tonearm,
+  .ytx-logo-mark {
     transition: none;
   }
 }

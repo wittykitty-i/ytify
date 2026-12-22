@@ -41,6 +41,7 @@ import {
 import Turntable from "./components/Turntable";
 import WaveformScrubber from "./components/WaveformScrubber";
 import SongRow from "./components/SongRow";
+import BrandLogo from "./components/BrandLogo";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
@@ -243,12 +244,11 @@ export default function App() {
           }}
           aria-label="YTSongX Home"
         >
-          <img
-            src="/ytsongx-logo.jpg"
-            alt="YTSongX logo"
-            class="ytx-brand-logo"
-          />
-          <span class="ytx-brand-wordmark">YTSongX</span>
+          <BrandLogo isPlaying={state.isPlaying} size={42} />
+          <span class="ytx-brand-stack">
+            <span class="ytx-brand-wordmark">YTSongX</span>
+            <span class="ytx-brand-sub">Pure Audio · India</span>
+          </span>
         </button>
 
         <form class="ytx-search-form" onSubmit={runSearch} role="search">
