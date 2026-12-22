@@ -1,4 +1,5 @@
 export interface SaavnResult {
+  id?: string;
   url: string;
   bitrate: string;
   title: string;
@@ -194,6 +195,7 @@ export default async function getSaavn(params: {
   const streamUrl = `https://aac.saavncdn.com${basePath}_${bitrate}.mp4`;
 
   const resolved: SaavnResult = {
+    id: typeof best.id === "string" ? best.id.trim() : undefined,
     url: streamUrl,
     bitrate,
     title: String(best.title || params.title),

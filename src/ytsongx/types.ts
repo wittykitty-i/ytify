@@ -8,7 +8,7 @@ export interface Song {
   duration: number;
   image: string;
   playCount?: string;
-  source: "india" | "youtube";
+  source: "india" | "youtube" | "podcast";
   streamUrl?: string;
   proxyUrl?: string;
 }
@@ -42,12 +42,18 @@ export type CategoryKey =
 
 export type AppView =
   | "home"
+  | "podcasts"
   | "favorites"
   | "search"
   | "library"
   | "history"
   | "settings"
-  | "queue";
+  | "queue"
+  | "about"
+  | "privacy"
+  | "terms"
+  | "disclaimer"
+  | "contact";
 
 export type AudioQuality = "48" | "96" | "160" | "320";
 export type CoverStyle = "mono" | "color";
@@ -70,6 +76,59 @@ export const CATEGORIES: CategoryOption[] = [
   { key: "top50", label: "Top 50" },
 ];
 
+export type PodcastTopicKey =
+  | "trending"
+  | "hindi"
+  | "kannada"
+  | "telugu"
+  | "tamil"
+  | "finance"
+  | "tech"
+  | "stories"
+  | "comedy";
+
+export const PODCAST_TOPICS: Array<{ key: PodcastTopicKey; label: string }> = [
+  { key: "trending", label: "Top India" },
+  { key: "hindi", label: "Hindi" },
+  { key: "kannada", label: "Kannada" },
+  { key: "telugu", label: "Telugu" },
+  { key: "tamil", label: "Tamil" },
+  { key: "finance", label: "Finance" },
+  { key: "tech", label: "Tech" },
+  { key: "stories", label: "Stories" },
+  { key: "comedy", label: "Comedy" },
+];
+
+export interface MusicChannel {
+  id: string;
+  name: string;
+  handle: string;
+  subscribers: string;
+  language: string;
+  avatar: string;
+  accent: string;
+  uploadsPlaylistId: string;
+}
+
+export const YT_PODCAST_NICHES: Array<{ key: string; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "finance", label: "Finance" },
+  { key: "spiritual", label: "Spiritual" },
+  { key: "generational", label: "Generational" },
+  { key: "tech", label: "Tech" },
+  { key: "comedy", label: "Comedy" },
+  { key: "stories", label: "Stories" },
+  { key: "motivation", label: "Motivation" },
+  { key: "health", label: "Health" },
+  { key: "history", label: "History" },
+  { key: "news", label: "News" },
+  { key: "sports", label: "Sports" },
+  { key: "hindi", label: "Hindi" },
+  { key: "kannada", label: "Kannada" },
+  { key: "telugu", label: "Telugu" },
+  { key: "tamil", label: "Tamil" },
+];
+
 export function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const total = Math.floor(seconds);
@@ -86,3 +145,35 @@ export function extractYouTubeId(input: string): string | null {
     );
   return m ? m[1] : null;
 }
+
+export function extractYouTubePlaylistId(input: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+
+  // Match shared links from YouTube / YouTube Music mobile apps & desktop browsers.
+  const listParam = raw.match(/[?&]list=([a-zA-Z0-9_-]{10,80})/);
+  if (listParam) {
+    return listParam[1].replace(/^VL/, "");
+  }
+
+  // Also allow pasting a bare playlist ID directly.
+  if (/^(?:VL)?(?:PL|OLAK5uy_|RDCLAK5uy_|UU|FL|LL)[a-zA-Z0-9_-]{8,70}$/.test(raw)) {
+    return raw.replace(/^VL/, "");
+  }
+
+  return null;
+}
+
+export function parseDurationText(raw?: string): number {
+  if (!raw) return 0;
+  const parts = raw
+    .trim()
+    .split(":")
+    .map((n) => parseInt(n, 10));
+  if (parts.some((n) => !Number.isFinite(n) || n < 0)) return 0;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 1) return parts[0];
+  return 0;
+}
+

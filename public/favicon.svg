@@ -1,13 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#e6e6e6"/>
-  <path
-    d="M 23.5 44 C 23.5 54, 9.5 55.5, 9.5 46.5 C 9.5 39, 18.5 38.5, 23.5 44 L 23.5 22.5 C 23.5 9, 44.5 9, 44.5 23 C 44.5 33.5, 33.5 35.5, 31.2 26"
-    stroke="#0a0a0a"
-    stroke-width="5.2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <circle cx="31.2" cy="24.5" r="4.5" fill="#0a0a0a"/>
-  <circle cx="11.2" cy="23.5" r="3.2" fill="#0a0a0a"/>
-  <circle cx="53.6" cy="23.5" r="3.2" fill="#0a0a0a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#27223d"/>
+      <stop offset="52%" stop-color="#151324"/>
+      <stop offset="100%" stop-color="#0d0c16"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="12" y1="48" x2="52" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff3b5c"/>
+      <stop offset="52%" stop-color="#ff6e61"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
+      <stop offset="48%" stop-color="rgba(255,59,92,0.45)"/>
+      <stop offset="100%" stop-color="rgba(168,85,247,0.5)"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="32" y1="3" x2="32" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="32" cy="34" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255,59,92,0.28)"/>
+      <stop offset="60%" stop-color="rgba(168,85,247,0.1)"/>
+      <stop offset="100%" stop-color="rgba(168,85,247,0)"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.5"/>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#glow)"/>
+  <path d="M 18 3.5 H 46 C 53.7 3.5 60 9.8 60 17.5 V 21.5 C 44 26.8 20 26.8 4 21.5 V 17.5 C 4 9.8 10.3 3.5 18 3.5 Z" fill="url(#gloss)"/>
+  <path d="M 12.5 31.5 C 10.6 28.8 10.6 25.2 12.5 22.5" stroke="rgba(255,110,97,0.55)" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M 51.5 31.5 C 53.4 28.8 53.4 25.2 51.5 22.5" stroke="rgba(168,85,247,0.58)" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M 26 42.5 C 26 51.5, 13.5 52.5, 13.5 44.5 C 13.5 38, 21.5 37.5, 26 42.5 L 26 23 C 26 11, 44.5 11, 44.5 23.5 C 44.5 33, 34.8 34.5, 32.8 26.2" stroke="url(#ribbon)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32.8" cy="25" r="4.3" fill="#ffffff"/>
+  <circle cx="17.5" cy="24.5" r="2.7" fill="#ff6e61"/>
+  <circle cx="49.2" cy="27" r="2.5" fill="#c084fc"/>
 </svg>

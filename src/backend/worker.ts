@@ -18,6 +18,12 @@ import {
   getIndiaFeed,
   searchIndia,
 } from "./indiaCatalog.js";
+import { getIndianPodcasts } from "./podcastsCatalog.js";
+import {
+  MUSIC_CHANNELS,
+  getMusicChannelSongs,
+  getYouTubePodcasts,
+} from "./youtubeHub.js";
 import type {
   DurableObjectNamespace,
   ExecutionContext,
@@ -454,6 +460,28 @@ export default {
           const category = (searchParams.get("category") || "trending").trim();
           const refresh = searchParams.get("refresh") === "1";
           data = await getIndiaFeed(category, refresh);
+          break;
+        }
+        case "podcasts": {
+          const topic = (searchParams.get("topic") || "trending").trim();
+          const q = (searchParams.get("q") || "").trim();
+          const refresh = searchParams.get("refresh") === "1";
+          data = await getIndianPodcasts(topic, q, refresh);
+          break;
+        }
+        case "yt-podcasts": {
+          const niche = (searchParams.get("niche") || "all").trim();
+          const q = (searchParams.get("q") || "").trim();
+          const refresh = searchParams.get("refresh") === "1";
+          data = await getYouTubePodcasts(niche, q, refresh);
+          break;
+        }
+        case "music-channels": {
+          const id = (searchParams.get("id") || "").trim();
+          const refresh = searchParams.get("refresh") === "1";
+          data = id
+            ? await getMusicChannelSongs(id, refresh)
+            : { channels: MUSIC_CHANNELS };
           break;
         }
         case "india-search": {

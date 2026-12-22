@@ -138,10 +138,19 @@ async function main() {
     },
   );
 
-  fs.writeFileSync(OUTPUT_FONT_PATH, subsetBuffer);
-  console.log(
-    `✅ Saved ${path.relative(ROOT_DIR, OUTPUT_FONT_PATH)} (${(subsetBuffer.length / 1024).toFixed(2)} KB)`,
-  );
+  if (
+    !fs.existsSync(OUTPUT_FONT_PATH) ||
+    !fs.readFileSync(OUTPUT_FONT_PATH).equals(subsetBuffer)
+  ) {
+    const tmpFont = `${OUTPUT_FONT_PATH}.tmp`;
+    fs.writeFileSync(tmpFont, subsetBuffer);
+    fs.renameSync(tmpFont, OUTPUT_FONT_PATH);
+    console.log(
+      `✅ Saved ${path.relative(ROOT_DIR, OUTPUT_FONT_PATH)} (${(subsetBuffer.length / 1024).toFixed(2)} KB)`,
+    );
+  } else {
+    console.log(`⏭️  ${path.relative(ROOT_DIR, OUTPUT_FONT_PATH)} unchanged`);
+  }
 
   // 2. Generate matching CSS file
   console.log("📝 Generating remixicon.css...");
@@ -152,7 +161,6 @@ async function main() {
   const cssHeader = `/*
 * Auto-generated RemixIcon subset
 * Total icons: ${matchedIcons.length}
-* Generated at: ${new Date().toISOString()}
 */
 
 @font-face {
@@ -172,8 +180,17 @@ async function main() {
 ${cssRules}
 `;
 
-  fs.writeFileSync(OUTPUT_CSS_PATH, cssHeader, "utf8");
-  console.log(`✅ Saved ${path.relative(ROOT_DIR, OUTPUT_CSS_PATH)}`);
+  if (
+    !fs.existsSync(OUTPUT_CSS_PATH) ||
+    fs.readFileSync(OUTPUT_CSS_PATH, "utf8") !== cssHeader
+  ) {
+    const tmpCss = `${OUTPUT_CSS_PATH}.tmp`;
+    fs.writeFileSync(tmpCss, cssHeader, "utf8");
+    fs.renameSync(tmpCss, OUTPUT_CSS_PATH);
+    console.log(`✅ Saved ${path.relative(ROOT_DIR, OUTPUT_CSS_PATH)}`);
+  } else {
+    console.log(`⏭️  ${path.relative(ROOT_DIR, OUTPUT_CSS_PATH)} unchanged`);
+  }
   console.log("🎉 Done!");
 }
 

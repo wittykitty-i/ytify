@@ -140,8 +140,21 @@ function isSafeDirectAudioUrl(raw: unknown): raw is string {
   }
 }
 
+function isSafePodcastAudioUrl(raw: unknown): raw is string {
+  if (typeof raw !== "string") return false;
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 async function resolveDirectUrl(song: Song): Promise<string | null> {
   if (song.source === "youtube") return null;
+  if (song.source === "podcast") {
+    return isSafePodcastAudioUrl(song.streamUrl) ? song.streamUrl : null;
+  }
   const q = state.quality;
   if (isSafeDirectAudioUrl(song.streamUrl)) {
     return song.streamUrl.replace(/_\d+\.mp4$/, `_${q}.mp4`);
@@ -164,6 +177,10 @@ function buildStreamCandidates(song: Song): {
   directUrl: string | null;
 } {
   const q = state.quality;
+  if (song.source === "podcast") {
+    const url = isSafePodcastAudioUrl(song.streamUrl) ? song.streamUrl : "";
+    return { proxyUrl: url, directUrl: url || null };
+  }
   if (song.source === "youtube") {
     return {
       proxyUrl: `/api/stream?id=${encodeURIComponent(song.rawId)}&q=${q}`,
@@ -177,10 +194,94 @@ function buildStreamCandidates(song: Song): {
   return { proxyUrl, directUrl };
 }
 
-async function startSongAudio(song: Song, sessionId: number) {
-  const { proxyUrl, directUrl } = buildStreamCandidates(song);
+const ytMatchCache = new Map<
+  string,
+  { saavnId?: string; directUrl?: string } | null
+>();
 
-  if (state.streamMode === "direct") {
+async function resolveYouTubeCatalogMatch(
+  song: Song,
+): Promise<{ saavnId?: string; directUrl?: string } | null> {
+  if (
+    song.source !== "youtube" ||
+    !song.title ||
+    song.title === "YouTube Audio Stream"
+  ) {
+    return null;
+  }
+  const cacheKey = `${song.rawId}|${state.quality}`;
+  if (ytMatchCache.has(cacheKey)) {
+    return ytMatchCache.get(cacheKey)!;
+  }
+
+  const qualityParam =
+    state.quality === "48" || state.quality === "96"
+      ? "low"
+      : state.quality === "320"
+        ? "high"
+        : "medium";
+  const durStr =
+    song.duration > 0
+      ? `${Math.floor(song.duration / 60)}:${String(Math.floor(song.duration % 60)).padStart(2, "0")}`
+      : "";
+  const params = new URLSearchParams({
+    title: song.title,
+    artist: song.artist && song.artist !== "Audio Only" ? song.artist : "",
+    duration: durStr,
+    quality: qualityParam,
+  });
+
+  try {
+    const res = await fetch(`/api/saavn?${params.toString()}`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) {
+      ytMatchCache.set(cacheKey, null);
+      return null;
+    }
+    const data = (await res.json()) as { id?: string; url?: string };
+    const cleanId =
+      typeof data.id === "string" && /^[a-zA-Z0-9_-]{4,24}$/.test(data.id)
+        ? data.id
+        : undefined;
+    const directUrl = isSafeDirectAudioUrl(data.url) ? data.url : undefined;
+    const match = cleanId || directUrl ? { saavnId: cleanId, directUrl } : null;
+    ytMatchCache.set(cacheKey, match);
+    return match;
+  } catch {
+    return null;
+  }
+}
+
+async function startSongAudio(song: Song, sessionId: number) {
+  let { proxyUrl, directUrl } = buildStreamCandidates(song);
+
+  // For songs imported from shared YouTube / YouTube Music playlists, match the
+  // exact track in the fast audio catalog first so playback works reliably
+  // everywhere (including Vercel and restricted networks).
+  if (song.source === "youtube" && song.title !== "YouTube Audio Stream") {
+    const matched = await resolveYouTubeCatalogMatch(song);
+    if (sessionId !== playSessionId) return;
+    if (matched?.saavnId) {
+      proxyUrl = `/api/stream?id=${encodeURIComponent(`saavn:${matched.saavnId}`)}&q=${state.quality}`;
+    }
+    if (matched?.directUrl) {
+      directUrl = matched.directUrl;
+    }
+  }
+
+  if (song.source === "podcast") {
+    if (!directUrl) {
+      setState({
+        isLoading: false,
+        isPlaying: false,
+        error: "This podcast episode is currently unavailable.",
+      });
+      return;
+    }
+    currentAttemptMode = "direct";
+    audio.src = directUrl;
+  } else if (state.streamMode === "direct") {
     const resolvedDirect = directUrl || (await resolveDirectUrl(song));
     if (sessionId !== playSessionId) return;
     if (resolvedDirect) {
@@ -465,6 +566,22 @@ export function createPlaylist(name: string): UserPlaylist | null {
   setState("playlists", next);
   savePlaylists(next);
   showToast(`Created playlist "${trimmed}"`);
+  return pl;
+}
+
+export function saveImportedPlaylist(name: string, songs: Song[]): UserPlaylist | null {
+  const trimmed = name.trim() || "Imported Playlist";
+  if (songs.length === 0) return null;
+  const pl: UserPlaylist = {
+    id: `pl_${Date.now()}`,
+    name: trimmed,
+    songs: songs.slice(0, 200),
+    createdAt: Date.now(),
+  };
+  const next = [pl, ...state.playlists];
+  setState("playlists", next);
+  savePlaylists(next);
+  showToast(`Saved "${trimmed}" (${pl.songs.length} songs)`);
   return pl;
 }
 
