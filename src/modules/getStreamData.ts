@@ -2,13 +2,21 @@ import { playerStore, setPlayerStore } from "@stores";
 import { shuffle } from "@utils";
 import { streamCache } from "./audioCache";
 
-const instances = shuffle([
-  "https://invidious.f5.si",
-  "https://yt.chocolatemoo53.com",
-  "https://invi.susurrando.com",
-  "https://eu.yt.chocolatemoo53.com",
-  "https://invidious.darkness.services"
-]);
+// Keep verified CORS-enabled instance first for faster resolution.
+const instances = [
+  "https://invidious.darkness.services",
+  ...shuffle([
+    "https://yt.chocolatemoo53.com",
+    "https://invidious.f5.si",
+    "https://invi.susurrando.com",
+    "https://eu.yt.chocolatemoo53.com",
+  ]),
+];
+
+function withTimeout(signal: AbortSignal | undefined, ms: number): AbortSignal {
+  const timeout = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
 
 export default async function (
   id: string,
@@ -20,7 +28,7 @@ export default async function (
       : `/${id[0]}/${id.slice(1)}`;
     const res = await fetch(url, {
       headers: { Accept: "application/json" },
-      signal,
+      signal: withTimeout(signal, 4000),
     });
     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
     const data = await res.json();
@@ -56,45 +64,36 @@ export default async function (
   };
 
   async function getData() {
-    // 1. Try current proxy first if available
     if (playerStore.proxy) {
-      const p = playerStore.proxy || instances[0];
+      const p = playerStore.proxy;
       try {
         const data = await fetchData(p);
         data.proxy = p;
         return data;
       } catch (e) {
+        if (signal?.aborted) return undefined;
         console.warn(
           `Prefetch failed with error ${(e as Error).message} on ${p}, starting retries...`,
         );
       }
     }
 
-    // 2. One by one retry through all instances
     for (const proxy of instances) {
       if (proxy === playerStore.proxy) continue;
+      if (signal?.aborted) return undefined;
       try {
         const data = await fetchData(proxy);
         data.proxy = proxy;
         return data;
-      } catch (e) {
+      } catch {
         console.warn(`Proxy ${proxy} failed, trying next...`);
       }
     }
 
-    // 3. Last resort: Emergency Fallback (Local Edge Function)
-    try {
-      console.warn("All proxies failed, attempting emergency fallback...");
-      const data = await fetchData("");
-      data.proxy = "";
-      // reset proxy to use local fallback
-      return data;
-    } catch (e) {
-      console.error("Emergency fallback failed:", e);
-    }
+    return undefined;
   }
-  const cached = streamCache.get(id) as Invidious;
 
+  const cached = streamCache.get(id) as Invidious;
   const data = cached || (await getData());
 
   if (data) {
@@ -105,6 +104,6 @@ export default async function (
 
   return {
     error: "All proxies failed",
-    message: "Failed to fetch stream data from all available instances",
+    message: "Failed to fetch stream data from available instances",
   };
 }

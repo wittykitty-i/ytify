@@ -9,6 +9,15 @@ import getSearchSuggestions from "./getSearchSuggestions.js";
 import getSimilar from "./getSimilar.js";
 import getSubFeed from "./getSubFeed.js";
 import getSongData from "./getSongData.js";
+import getTrending from "./getTrending.js";
+import getSaavn from "./getSaavn.js";
+import handleAudioStream from "./getAudioStream.js";
+import handleUnifiedStream from "./streamProxy.js";
+import {
+  getIndiaCollection,
+  getIndiaFeed,
+  searchIndia,
+} from "./indiaCatalog.js";
 import type {
   DurableObjectNamespace,
   ExecutionContext,
@@ -97,7 +106,9 @@ export default {
       !path.startsWith("sync") &&
       !path.startsWith("library") &&
       path !== "syncHash" &&
-      path !== "hash"
+      path !== "hash" &&
+      path !== "audio" &&
+      path !== "stream"
     ) {
       try {
         const cached = await edgeCache.match(request);
@@ -274,6 +285,14 @@ export default {
       }
     }
 
+    // --- Direct Audio-Only Stream Proxy (/audio?id=... & /stream?id=...) ---
+    if (path === "audio") {
+      return handleAudioStream(request, corsHeaders);
+    }
+    if (path === "stream") {
+      return handleUnifiedStream(request, corsHeaders);
+    }
+
     try {
       let data: unknown;
 
@@ -403,6 +422,70 @@ export default {
               .filter(Boolean);
             data = channelIds.length ? await getSubFeed(channelIds) : [];
           }
+          break;
+        }
+        case "trending": {
+          const refresh = searchParams.get("refresh") === "1";
+          data = await getTrending(refresh);
+          break;
+        }
+        case "india": {
+          const category = (searchParams.get("category") || "trending").trim();
+          const refresh = searchParams.get("refresh") === "1";
+          data = await getIndiaFeed(category, refresh);
+          break;
+        }
+        case "india-search": {
+          const q = (searchParams.get("q") || "").trim();
+          if (!q) {
+            data = { songs: [], featured: [] };
+          } else {
+            const limit = parseInt(searchParams.get("limit") || "25", 10) || 25;
+            data = await searchIndia(q, limit);
+          }
+          break;
+        }
+        case "india-collection": {
+          const id = (searchParams.get("id") || "").trim();
+          const type =
+            searchParams.get("type") === "album" ? "album" : "playlist";
+          if (!id) {
+            return new Response(
+              JSON.stringify({ error: "Missing id parameter" }),
+              {
+                status: 400,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              },
+            );
+          }
+          data = await getIndiaCollection(type, id);
+          break;
+        }
+        case "saavn": {
+          const title = (searchParams.get("title") || "").trim();
+          if (!title) {
+            return new Response(
+              JSON.stringify({ error: "Missing title parameter" }),
+              {
+                status: 400,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              },
+            );
+          }
+          const artist = (searchParams.get("artist") || "").trim();
+          const duration = (searchParams.get("duration") || "").trim();
+          const quality = (searchParams.get("quality") || "medium").trim();
+          const result = await getSaavn({ title, artist, duration, quality });
+          if (!result) {
+            return new Response(
+              JSON.stringify({ found: false }),
+              {
+                status: 404,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              },
+            );
+          }
+          data = result;
           break;
         }
         default:

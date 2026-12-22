@@ -8,6 +8,7 @@ import HeaderNav from "@components/HeaderNav";
 import HeaderActions from "@components/HeaderActions";
 
 const About = lazy(() => import("./About"));
+const Trending = lazy(() => import("./Trending"));
 
 export default function () {
   let searchRef!: HTMLElement;
@@ -31,7 +32,12 @@ export default function () {
 
       <Show
         when={searchStore.query || searchStore.results.length > 0}
-        fallback={<About />}
+        fallback={
+          <>
+            <Trending />
+            <About />
+          </>
+        }
       >
         <Results />
       </Show>

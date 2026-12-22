@@ -359,6 +359,7 @@ export function playPrev() {
 export function setVolume(volume: number) {
   const vol = clamp(volume, 0, 1);
   playerStore.audio.volume = vol;
+  import("@modules/ytAudioEngine").then((m) => m.ytAudioSetVolume(vol));
   setPlayerStore("volume", vol);
   setConfig("volume", (vol * 100).toString());
 }
@@ -378,6 +379,7 @@ export function toggleMute() {
   if (playerStore.volume > 0) {
     lastAudibleVolume = playerStore.volume;
     playerStore.audio.volume = 0;
+    import("@modules/ytAudioEngine").then((m) => m.ytAudioSetVolume(0));
     setPlayerStore("volume", 0);
   } else {
     setVolume(lastAudibleVolume);
@@ -468,7 +470,8 @@ createRoot(() => {
   playerStore.audio.onloadstart = () => {
     setPlayerStore("playbackState", "paused");
     setPlayerStore("status", "");
-    if (isPlayable) playerStore.audio.play();
+    if (isPlayable && playerStore.audio.src)
+      playerStore.audio.play().catch(() => {});
 
     historyID = playerStore.stream.id;
     playCountedForTrackId = "";

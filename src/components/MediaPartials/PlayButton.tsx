@@ -1,4 +1,9 @@
 import { playerStore, t } from "@stores";
+import {
+  isYtAudioActive,
+  ytAudioPause,
+  ytAudioPlay,
+} from "@modules/ytAudioEngine";
 
 export default function () {
   const icons = {
@@ -14,6 +19,11 @@ export default function () {
       id="playButton"
       onclick={() => {
         const { stream, playbackState, audio } = playerStore;
+        if (isYtAudioActive()) {
+          if (stream.id && playbackState === "playing") ytAudioPause();
+          else ytAudioPlay();
+          return;
+        }
         if (stream.id && playbackState === "playing") audio.pause();
         else audio.play();
       }}

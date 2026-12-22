@@ -43,66 +43,22 @@ export default defineConfig(({ command }) => ({
     apiMiddleware(command === "serve"),
     VitePWA({
       manifest: {
-        short_name: "Ytify",
-        name: "Listen with ytify",
+        short_name: "YTSongX",
+        name: "YTSongX — Pure Audio. Every Beat of India.",
         description:
-          "32kb/s to 128kb/s youtube audio streaming website. Copy a youtube video link and listen to it as an audio totally free.",
+          "Pure Audio. Every Beat of India. Instant audio-only streaming for Trending, Hindi, Kannada, Telugu, Tamil, Punjabi, and Malayalam songs.",
         icons: [
           {
-            src: "logo192.png",
-            type: "image/png",
-            sizes: "192x192",
-            purpose: "any maskable",
-          },
-          {
-            src: "logo512.png",
-            type: "image/png",
-            sizes: "512x512",
-            purpose: "any maskable",
-          },
-          {
-            src: "monochrome.png",
-            type: "image/png",
-            sizes: "512x512",
-            purpose: "monochrome",
-          },
-          {
-            src: "logo512.png",
-            type: "image/png",
-            sizes: "44x44",
+            src: "favicon.svg",
+            type: "image/svg+xml",
+            sizes: "any",
             purpose: "any",
           },
-        ],
-        shortcuts: [
           {
-            name: "History",
-            url: "/?collection=history",
-            icons: [
-              {
-                src: "memories-fill.png",
-                sizes: "192x192",
-              },
-            ],
-          },
-          {
-            name: "Favorites",
-            url: "/?collection=favorites",
-            icons: [
-              {
-                src: "heart-fill.png",
-                sizes: "192x192",
-              },
-            ],
-          },
-          {
-            name: "Listen Later",
-            url: "/?collection=listenLater",
-            icons: [
-              {
-                src: "calendar-schedule-fill.png",
-                sizes: "192x192",
-              },
-            ],
+            src: "ytsongx-logo.jpg",
+            type: "image/jpeg",
+            sizes: "512x512",
+            purpose: "any maskable",
           },
         ],
         scope: "/",
@@ -111,17 +67,8 @@ export default defineConfig(({ command }) => ({
         launch_handler: {
           client_mode: "focus-existing",
         },
-        theme_color: "black",
-        background_color: "black",
-        share_target: {
-          action: "/",
-          method: "GET",
-          params: {
-            title: "title",
-            text: "text",
-            url: "url",
-          },
-        },
+        theme_color: "#e6e6e6",
+        background_color: "#e6e6e6",
       },
       disable: command !== "build",
       includeAssets: ["*.woff2", "ytify_banner.webp"],
@@ -142,23 +89,30 @@ const apiMiddleware = (serve: boolean): PluginOption =>
           const endpoints = [
             "album",
             "artist",
+            "audio",
             "catalog",
             "channel",
             "cron",
             "featured",
             "gallery",
+            "india",
+            "india-search",
+            "india-collection",
             "playlist",
             "recommend",
+            "saavn",
             "search",
             "search-suggestions",
             "similar",
             "songdata",
+            "stream",
             "stream-gate",
             "subfeed",
             "sync",
             "syncHash",
             "hash",
             "library",
+            "trending",
           ];
           server.middlewares.use(async (req, res, next) => {
             const url = new URL(req.url || "", "http://localhost");

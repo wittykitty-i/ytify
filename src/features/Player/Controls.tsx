@@ -14,6 +14,12 @@ import {
 } from "@stores";
 import { convertSStoHHMMSS } from "@utils";
 import { VOLUME_PRESETS } from "@config";
+import {
+  isYtAudioActive,
+  ytAudioSeekBy,
+  ytAudioSeekTo,
+  ytAudioSetRate,
+} from "@modules/ytAudioEngine";
 import { Accessor, For, onMount, Setter, Show } from "solid-js";
 
 export default function (_: {
@@ -44,7 +50,9 @@ export default function (_: {
           max={playerStore.fullDuration}
           ref={slider}
           onchange={(e) => {
-            playerStore.audio.currentTime = parseInt(e.target.value);
+            const targetTime = parseInt(e.target.value);
+            if (isYtAudioActive()) ytAudioSeekTo(targetTime);
+            else playerStore.audio.currentTime = targetTime;
           }}
           onpointerup={() => slider.blur()}
           onpointercancel={() => slider.blur()}
@@ -72,7 +80,8 @@ export default function (_: {
           class="ri-replay-15-line"
           id="seekBwdButton"
           onclick={() => {
-            playerStore.audio.currentTime -= 15;
+            if (isYtAudioActive()) ytAudioSeekBy(-15);
+            else playerStore.audio.currentTime -= 15;
           }}
         ></button>
 
@@ -83,7 +92,8 @@ export default function (_: {
           class="ri-forward-15-line"
           id="seekFwdButton"
           onclick={() => {
-            playerStore.audio.currentTime += 15;
+            if (isYtAudioActive()) ytAudioSeekBy(15);
+            else playerStore.audio.currentTime += 15;
           }}
         ></button>
         <Show when={queueStore.list.length}>
@@ -98,7 +108,8 @@ export default function (_: {
           onchange={(e) => {
             const ref = e.target;
             const speed = parseFloat(ref.value);
-            playerStore.audio.playbackRate = speed;
+            if (isYtAudioActive()) ytAudioSetRate(speed);
+            else playerStore.audio.playbackRate = speed;
             setPlayerStore("playbackRate", speed);
             updatePositionState();
             ref.blur();

@@ -1,4 +1,13 @@
 import { playerStore, playNext, playPrev, queueStore } from "@stores";
+import {
+  isYtAudioActive,
+  ytAudioGetCurrentTime,
+  ytAudioGetDuration,
+  ytAudioPause,
+  ytAudioPlay,
+  ytAudioSeekBy,
+  ytAudioSeekTo,
+} from "@modules/ytAudioEngine";
 
 export function initMediaSession() {
   if (!("mediaSession" in navigator)) return;
@@ -6,15 +15,21 @@ export function initMediaSession() {
   const msn = navigator.mediaSession;
 
   msn.setActionHandler("play", () => {
-    playerStore.audio.play();
+    if (isYtAudioActive()) ytAudioPlay();
+    else playerStore.audio.play();
   });
 
   msn.setActionHandler("pause", () => {
-    playerStore.audio.pause();
+    if (isYtAudioActive()) ytAudioPause();
+    else playerStore.audio.pause();
   });
 
   msn.setActionHandler("seekbackward", (details) => {
     const skipTime = details.seekOffset || 15;
+    if (isYtAudioActive()) {
+      ytAudioSeekBy(-skipTime);
+      return;
+    }
     playerStore.audio.currentTime = Math.max(
       playerStore.audio.currentTime - skipTime,
       0,
@@ -23,6 +38,10 @@ export function initMediaSession() {
 
   msn.setActionHandler("seekforward", (details) => {
     const skipTime = details.seekOffset || 15;
+    if (isYtAudioActive()) {
+      ytAudioSeekBy(skipTime);
+      return;
+    }
     playerStore.audio.currentTime = Math.min(
       playerStore.audio.currentTime + skipTime,
       playerStore.audio.duration,
@@ -42,13 +61,19 @@ export function initMediaSession() {
   });
 
   msn.setActionHandler("stop", () => {
+    if (isYtAudioActive()) {
+      ytAudioPause();
+      ytAudioSeekTo(0);
+      return;
+    }
     playerStore.audio.pause();
     playerStore.audio.currentTime = 0;
   });
 
   msn.setActionHandler("seekto", (details) => {
     if (details.seekTime !== undefined) {
-      playerStore.audio.currentTime = details.seekTime;
+      if (isYtAudioActive()) ytAudioSeekTo(details.seekTime);
+      else playerStore.audio.currentTime = details.seekTime;
     }
   });
 }
@@ -61,12 +86,14 @@ export function updateMediaSessionPosition() {
     return;
 
   const { audio } = playerStore;
-  if (!isNaN(audio.duration) && audio.duration > 0) {
+  const duration = isYtAudioActive() ? ytAudioGetDuration() : audio.duration;
+  const position = isYtAudioActive() ? ytAudioGetCurrentTime() : audio.currentTime;
+  if (!isNaN(duration) && duration > 0) {
     try {
       navigator.mediaSession.setPositionState({
-        duration: audio.duration,
-        playbackRate: audio.playbackRate || 1,
-        position: audio.currentTime,
+        duration,
+        playbackRate: audio.playbackRate || playerStore.playbackRate || 1,
+        position: Math.min(position, duration),
       });
     } catch (e) {
       console.error("Error updating media session position state:", e);

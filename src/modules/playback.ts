@@ -11,6 +11,7 @@ import {
   convertSStoHHMMSS,
   generateImageUrl,
   isTopicAuthor,
+  parseDuration,
   stripTopic,
 } from "@utils";
 import { getTracksMap, saveTracksMap } from "@modules/library";
@@ -20,6 +21,8 @@ import {
   streamCache,
 } from "@modules/audioCache";
 import { fetchSponsorSegments } from "@modules/sponsorBlock";
+import { playYtAudio, stopYtAudio } from "@modules/ytAudioEngine";
+import { resolveSaavnStream } from "@modules/jioSaavn";
 
 export function proxyHandler(url: string, prefetch?: boolean) {
   const isVideo = Boolean(document.querySelector("video"));
@@ -74,7 +77,7 @@ async function preferredStream(audioStreams: AudioStream[]) {
     if (v) stream = v;
   }
 
-  return stream;
+  return stream || audioStreams[audioStreams.length - 1];
 }
 
 function handleXtags(audioStreams: AudioStream[]) {
@@ -83,16 +86,17 @@ function handleXtags(audioStreams: AudioStream[]) {
     config.stableVolume && Boolean(audioStreams.find((a) => isDRC(a.url)));
   const isOriginal = (a: { url: string }) => !a.url.includes("acont%3Ddubbed");
 
-  return audioStreams
+  const filtered = audioStreams
     .filter((a) => (useDRC ? isDRC(a.url) : !isDRC(a.url)))
     .filter(isOriginal);
+  return filtered.length > 0 ? filtered : audioStreams;
 }
 
 export async function applyMetadata(data: TrackItem) {
   setPlayerStore("stream", data);
 
   let music = false;
-  let authorText = stripTopic(playerStore.stream.author);
+  const authorText = stripTopic(playerStore.stream.author);
   if (isTopicAuthor(data.author)) {
     music = true;
   }
@@ -106,7 +110,6 @@ export async function applyMetadata(data: TrackItem) {
   }
 
   if (config.sponsorblock && data.id) {
-    // fetchSponsorSegments clears previous segments and skips "- Topic" items.
     fetchSponsorSegments(data.id, data.author);
   }
 
@@ -174,45 +177,94 @@ async function applyAudioStreams(
   if (!noOfBitrates) {
     setPlayerStore("status", t("player_audiostreams_null"));
     setPlayerStore("playbackState", "none");
-    return;
+    return false;
   }
 
   const stream = await preferredStream(handleXtags(audioStreams));
+  if (!stream?.url) return false;
+
   const target = prefetchNode || playerStore.audio;
   delete target.dataset.retried;
+  target.dataset.source = "invidious";
   target.src = proxyHandler(stream.url, Boolean(prefetchNode));
+  if (!prefetchNode) {
+    target.play().catch(() => {});
+  }
+  return true;
+}
+
+async function tryServerAudioInfo(
+  id: string,
+  signal: AbortSignal,
+): Promise<{
+  streamUrl: string;
+  title: string;
+  author: string;
+  authorId: string;
+  duration: number;
+} | null> {
+  try {
+    const res = await fetch(
+      `${store.api}/audio?id=${encodeURIComponent(id)}&info=1`,
+      {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+        headers: { Accept: "application/json" },
+      },
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.ok || !data.streamUrl) return null;
+    return {
+      streamUrl: `${store.api}${data.streamUrl}`,
+      title: data.title || "",
+      author: data.author || "",
+      authorId: data.authorId || "",
+      duration: data.duration || 0,
+    };
+  } catch {
+    return null;
+  }
 }
 
 let playerAbortController: AbortController;
 export async function player(id?: string) {
   if (playerAbortController) playerAbortController.abort();
-
   playerAbortController = new AbortController();
+  const signal = playerAbortController.signal;
 
   if (!id) return;
 
+  // Always stop any previous hidden audio-only engine session before switching.
+  stopYtAudio();
+
   const enforceVideo = !playerStore.isMusic && playerStore.isWatching;
+  const knownTrack =
+    playerStore.stream.id === id ? playerStore.stream : getTracksMap()[id];
+
+  // Immediately show artwork and metadata for instant perceived response.
+  if (knownTrack?.title) {
+    applyMetadata({
+      id,
+      title: knownTrack.title,
+      author: knownTrack.author || "",
+      duration: knownTrack.duration || "00:00",
+      authorId: knownTrack.authorId || "",
+    });
+    const knownDur = parseDuration(knownTrack.duration || "");
+    if (knownDur > 0) setPlayerStore("fullDuration", knownDur);
+  }
 
   if (!enforceVideo) {
+    // 1. Offline OPFS cache (0ms playback).
     try {
-      // getCachedOpusUrl is a no-op while caching is off.
       const cachedUrl = await getCachedOpusUrl(id);
       if (cachedUrl) {
-        const tracks = getTracksMap();
-        const track = tracks[id] || playerStore.stream;
-        if (track?.title) {
-          await applyMetadata({
-            id,
-            title: track.title,
-            author: track.author,
-            duration: track.duration,
-            authorId: track.authorId,
-          });
-        } else if (config.sponsorblock) {
+        if (config.sponsorblock && !knownTrack?.title) {
           fetchSponsorSegments(id, playerStore.stream.author);
         }
 
         delete playerStore.audio.dataset.retried;
+        playerStore.audio.dataset.source = "cache";
         playerStore.audio.src = cachedUrl;
         setPlayerStore({
           playbackState: "playing",
@@ -230,61 +282,112 @@ export async function player(id?: string) {
 
     setPlayerStore({
       playbackState: "loading",
-      status: "Loading Audio...",
+      status: "Extracting audio...",
+      currentTime: 0,
     });
+
+    // 2. Race direct server-side YouTube audio-only proxy + JioSaavn audio-only MP4.
+    const saavnPromise = knownTrack?.title
+      ? resolveSaavnStream(knownTrack, signal)
+      : Promise.resolve(null);
+    const serverAudioPromise = tryServerAudioInfo(id, signal);
+
+    // Check server-side direct YouTube audio first if it resolves fast (exact track).
+    const serverAudio = await serverAudioPromise;
+    if (signal.aborted) return;
+
+    if (serverAudio) {
+      if (serverAudio.title && !knownTrack?.title) {
+        await applyMetadata({
+          id,
+          title: serverAudio.title,
+          author: serverAudio.author,
+          duration: convertSStoHHMMSS(serverAudio.duration),
+          authorId: serverAudio.authorId,
+        });
+      }
+      if (serverAudio.duration > 0) {
+        setPlayerStore("fullDuration", serverAudio.duration);
+      }
+      delete playerStore.audio.dataset.retried;
+      playerStore.audio.dataset.source = "server-audio";
+      playerStore.audio.src = serverAudio.streamUrl;
+      setPlayerStore("status", "");
+      playerStore.audio.play().catch(() => {});
+      return;
+    }
+
+    // 3. Direct JioSaavn audio-only MP4 (verified 206 audio/mp4, CORS *, instant seek).
+    const saavn = await saavnPromise;
+    if (signal.aborted) return;
+
+    if (saavn && store.useSaavn) {
+      setPlayerStore("data", { ...playerStore.stream, downloadUrl: saavn.url });
+      if (saavn.duration > 0) {
+        setPlayerStore("fullDuration", saavn.duration);
+      }
+      delete playerStore.audio.dataset.retried;
+      playerStore.audio.dataset.source = "saavn";
+      playerStore.audio.src = saavn.url;
+      setPlayerStore("status", "");
+      playerStore.audio.play().catch(() => {});
+      return;
+    }
   }
 
-  if (!store.useSaavn) setStore("useSaavn", true);
-  else if (isTopicAuthor(playerStore.stream.author) && !streamCache.get(id))
-    return import("../modules/jioSaavn").then((mod) => mod.default());
-
+  // 4. Cached / live Invidious audio-only adaptiveFormats.
+  const cachedInvidious = streamCache.get(id) as Invidious | undefined;
   const getStreamData = await import("@modules/getStreamData").then(
     (mod) => mod.default,
   );
-  const data = await getStreamData(id, playerAbortController.signal);
+  const data = cachedInvidious || (await getStreamData(id, signal));
+  if (signal.aborted) return;
 
-  if (data && "adaptiveFormats" in data)
+  if (data && "adaptiveFormats" in data) {
+    const invidiousData = data as Invidious;
     setPlayerStore({
-      data,
-      fullDuration: data.lengthSeconds,
+      data: invidiousData,
+      fullDuration: invidiousData.lengthSeconds,
     });
-  else {
-    const errorData = data as Record<"error" | "message", string>;
-    setPlayerStore({
-      playbackState: "none",
-      status: errorData.message || errorData.error || "Loading Audio Failed",
+
+    await applyMetadata({
+      id,
+      title: invidiousData.title,
+      author: invidiousData.author,
+      duration: convertSStoHHMMSS(invidiousData.lengthSeconds),
+      authorId: invidiousData.authorId,
     });
-    setStore("snackbar", playerStore.status);
-    return;
-  }
 
-  const invidiousData = data as Invidious;
-
-  await applyMetadata({
-    id,
-    title: invidiousData.title,
-    author: invidiousData.author,
-    duration: convertSStoHHMMSS(invidiousData.lengthSeconds),
-    authorId: invidiousData.authorId,
-  });
-
-  await applyAudioStreams(
-    invidiousData.adaptiveFormats
-      .filter((f) => f.type.startsWith("audio"))
-      .sort((a, b) => parseInt(a.bitrate) - parseInt(b.bitrate)),
-  );
-
-  if (config.similarContent && !enforceVideo)
-    import("@modules/enqueueRelatedStreams").then((mod) =>
-      mod.default(invidiousData.recommendedVideos),
+    const applied = await applyAudioStreams(
+      invidiousData.adaptiveFormats
+        .filter((f) => f.type.startsWith("audio"))
+        .sort((a, b) => parseInt(a.bitrate) - parseInt(b.bitrate)),
     );
 
-  // related streams imported into discovery after 1min 40seconds, short streams are naturally filtered out
+    if (config.similarContent && !enforceVideo)
+      import("@modules/enqueueRelatedStreams").then((mod) =>
+        mod.default(invidiousData.recommendedVideos),
+      );
 
-  if (config.discover)
-    import("@modules/setDiscoveries").then((mod) => {
-      setTimeout(() => {
-        mod.default(id, invidiousData.recommendedVideos);
-      }, 1e5);
-    });
+    if (config.discover)
+      import("@modules/setDiscoveries").then((mod) => {
+        setTimeout(() => {
+          mod.default(id, invidiousData.recommendedVideos);
+        }, 1e5);
+      });
+
+    if (applied) return;
+  }
+
+  // 5. Guaranteed zero-video hidden audio-only engine fallback for restricted tracks.
+  if (!enforceVideo) {
+    const started = await playYtAudio(id);
+    if (started) return;
+  }
+
+  setPlayerStore({
+    playbackState: "none",
+    status: "Loading Audio Failed",
+  });
+  setStore("snackbar", playerStore.status);
 }

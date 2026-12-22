@@ -1,55 +1,68 @@
-import { playerStore, setPlayerStore, setStore, updateParam } from "@stores";
+import { playerStore, setPlayerStore, store, updateParam } from "@stores";
 import { config } from "@config";
-import { player, applyMetadata } from "@modules/playback";
 import { stripTopic } from "@utils";
 
-export default function () {
-  setPlayerStore("status", "Loading music information...");
+export interface ResolvedSaavn {
+  url: string;
+  bitrate: string;
+  title: string;
+  artist: string;
+  duration: number;
+  image?: string;
+}
 
-  const { stream, audio } = playerStore;
-  const { author, id, title } = stream;
+export async function resolveSaavnStream(
+  track: Pick<TrackItem, "title" | "author" | "duration">,
+  signal?: AbortSignal,
+): Promise<ResolvedSaavn | null> {
+  if (!track.title) return null;
 
-  fetch(
-    `https://fast-saavn-nine.vercel.app/api?title=${encodeURIComponent(title)}&artist=${encodeURIComponent(stripTopic(author))}&duration=${encodeURIComponent(stream.duration)}`,
-  )
-    .then(async (res) => {
-      if (!res.ok) {
-        return res.text().then((text) => {
-          throw new Error(text);
-        });
-      }
-      return res.text();
-    })
-    .then((trimmedDownloadUrl) => {
-      if (!trimmedDownloadUrl)
-        throw new Error("Music stream not found in JioSaavn results");
-
-      const baseUrl = "https://aac.saavncdn.com/";
-      const desiredBitrateSuffix =
-        {
-          worst: "12",
-          low: "48",
-          medium: "160",
-          high: "320",
-        }[config.quality] || "320";
-      const fullDownloadUrl = `${baseUrl}${trimmedDownloadUrl}_${desiredBitrateSuffix || "96"}.mp4`;
-
-      setPlayerStore("data", { ...stream, downloadUrl: fullDownloadUrl });
-
-      applyMetadata(stream);
-
-      delete audio.dataset.retried;
-      audio.src = fullDownloadUrl;
-      if (playerStore.saveProgress) {
-        updateParam("s", id);
-      }
-    })
-    .catch((e) => {
-      setPlayerStore(
-        "status",
-        e.message || e.error || "JioSaavn Playback Failure",
-      );
-      setStore("useSaavn", false);
-      player(id);
+  try {
+    const qs = new URLSearchParams({
+      title: track.title,
+      artist: stripTopic(track.author || ""),
+      duration: track.duration || "",
+      quality: config.quality || "medium",
     });
+
+    const timeout = AbortSignal.timeout(4500);
+    const combined = signal
+      ? AbortSignal.any([signal, timeout])
+      : timeout;
+
+    const res = await fetch(`${store.api}/saavn?${qs.toString()}`, {
+      signal: combined,
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as ResolvedSaavn;
+    if (!data?.url || !data.url.startsWith("https://aac.saavncdn.com/")) {
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export default async function (signal?: AbortSignal): Promise<boolean> {
+  const { stream, audio } = playerStore;
+  const resolved = await resolveSaavnStream(stream, signal);
+  if (!resolved) return false;
+
+  setPlayerStore("data", { ...stream, downloadUrl: resolved.url });
+  if (resolved.duration > 0) {
+    setPlayerStore("fullDuration", resolved.duration);
+  }
+  setPlayerStore("status", "");
+  delete audio.dataset.retried;
+  audio.dataset.source = "saavn";
+  audio.src = resolved.url;
+  audio.play().catch(() => {});
+
+  if (playerStore.saveProgress && stream.id) {
+    updateParam("s", stream.id);
+  }
+  return true;
 }
