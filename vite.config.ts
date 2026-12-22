@@ -23,6 +23,11 @@ export default defineConfig(({ command }) => ({
   build: {
     target: "esnext",
   },
+  server: {
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: true,
+  },
   resolve: {
     alias: {
       "@stores": path.resolve(import.meta.dirname, "./src/store.ts"),
