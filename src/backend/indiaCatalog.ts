@@ -150,7 +150,7 @@ function mapSong(item: any, fallbackLang: string): IndiaSong | null {
   const cachedBase = resolvedUrlCache.get(rawId)?.basePath;
   const directUrl = cachedBase
     ? `https://aac.saavncdn.com${cachedBase}_160.mp4`
-    : `/api/stream?id=${encodeURIComponent(rawId)}&q=160`;
+    : `/api/stream?id=${encodeURIComponent(`saavn:${rawId}`)}&q=160`;
 
   return {
     id: `saavn:${rawId}`,
@@ -164,7 +164,7 @@ function mapSong(item: any, fallbackLang: string): IndiaSong | null {
     playCount: formatPlayCount(item?.play_count),
     source: "india",
     streamUrl: directUrl,
-    proxyUrl: `/api/stream?id=${encodeURIComponent(rawId)}&q=160`,
+    proxyUrl: `/api/stream?id=${encodeURIComponent(`saavn:${rawId}`)}&q=160`,
   };
 }
 

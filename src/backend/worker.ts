@@ -32,12 +32,27 @@ export interface Env {
 }
 
 const ALLOWED_ORIGINS = [
+  "https://ytsongx.vercel.app",
   "https://ytify.pp.ua",
   "https://ytify.netlify.app",
   "https://ytify-zeta.vercel.app",
   "http://localhost:3000",
   "http://localhost:5173",
 ];
+
+function resolveAllowedOrigin(origin: string | null): string | null {
+  if (!origin) return null;
+  if (ALLOWED_ORIGINS.includes(origin)) return origin;
+  try {
+    const u = new URL(origin);
+    if (u.protocol === "https:" && u.hostname.endsWith(".vercel.app")) {
+      return origin;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 function getEdgeCache(): Cache | null {
   try {
@@ -80,16 +95,18 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
-    const allowedOrigin =
-      origin && ALLOWED_ORIGINS.includes(origin)
-        ? origin
-        : "https://ytify.pp.ua";
+    const allowedOrigin = resolveAllowedOrigin(origin);
 
     const corsHeaders: Record<string, string> = {
-      "Access-Control-Allow-Origin": allowedOrigin,
       "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, x-ytify-token",
+      "Access-Control-Allow-Headers": "Content-Type, Range, x-ytify-token",
+      "Access-Control-Expose-Headers":
+        "Content-Length, Content-Range, Accept-Ranges",
+      Vary: "Origin",
     };
+    if (allowedOrigin) {
+      corsHeaders["Access-Control-Allow-Origin"] = allowedOrigin;
+    }
 
     if (request.method === "OPTIONS") {
       return new Response(null, { headers: corsHeaders });
@@ -114,7 +131,11 @@ export default {
         const cached = await edgeCache.match(request);
         if (cached) {
           const headers = new Headers(cached.headers);
-          headers.set("Access-Control-Allow-Origin", allowedOrigin);
+          if (allowedOrigin) {
+            headers.set("Access-Control-Allow-Origin", allowedOrigin);
+          } else {
+            headers.delete("Access-Control-Allow-Origin");
+          }
           headers.set("CF-Cache-Status", "HIT");
           return new Response(cached.body, {
             status: cached.status,

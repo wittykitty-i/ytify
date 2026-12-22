@@ -2,6 +2,19 @@ import { getClient } from "./utils.js";
 
 const VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 const CACHE_TTL_MS = 25 * 60 * 1000;
+const MAX_CHUNK_BYTES = 1_572_864;
+
+function clampRangeHeader(rangeHeader: string | null): string {
+  if (!rangeHeader) return `bytes=0-${MAX_CHUNK_BYTES - 1}`;
+  const m = rangeHeader.trim().match(/^bytes=(\d+)-(\d*)$/i);
+  if (!m) return rangeHeader;
+  const start = parseInt(m[1], 10);
+  if (!Number.isFinite(start) || start < 0) return `bytes=0-${MAX_CHUNK_BYTES - 1}`;
+  const endRaw = m[2] ? parseInt(m[2], 10) : NaN;
+  const maxEnd = start + MAX_CHUNK_BYTES - 1;
+  const end = Number.isFinite(endRaw) && endRaw >= start ? Math.min(endRaw, maxEnd) : maxEnd;
+  return `bytes=${start}-${end}`;
+}
 
 interface CachedAudioInfo {
   url: string;
@@ -132,9 +145,8 @@ export default async function handleAudioStream(
   const upstreamHeaders: Record<string, string> = {
     "User-Agent":
       "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)",
+    Range: clampRangeHeader(request.headers.get("Range")),
   };
-  const range = request.headers.get("Range");
-  if (range) upstreamHeaders["Range"] = range;
 
   let upstream: Response;
   try {

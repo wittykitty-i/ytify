@@ -4,6 +4,21 @@ import handleAudioStream from "./getAudioStream.js";
 const YT_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 const SAAVN_ID_RE = /^(?:saavn:)?([a-zA-Z0-9_-]{4,24})$/;
 const ALLOWED_QUALITIES = new Set(["48", "96", "160", "320"]);
+// Cap each streamed HTTP 206 slice at 1.5 MB so responses stay comfortably under
+// serverless platform payload limits while supporting instant start and seeking.
+const MAX_CHUNK_BYTES = 1_572_864;
+
+function clampRangeHeader(rangeHeader: string | null): string {
+  if (!rangeHeader) return `bytes=0-${MAX_CHUNK_BYTES - 1}`;
+  const m = rangeHeader.trim().match(/^bytes=(\d+)-(\d*)$/i);
+  if (!m) return rangeHeader;
+  const start = parseInt(m[1], 10);
+  if (!Number.isFinite(start) || start < 0) return `bytes=0-${MAX_CHUNK_BYTES - 1}`;
+  const endRaw = m[2] ? parseInt(m[2], 10) : NaN;
+  const maxEnd = start + MAX_CHUNK_BYTES - 1;
+  const end = Number.isFinite(endRaw) && endRaw >= start ? Math.min(endRaw, maxEnd) : maxEnd;
+  return `bytes=${start}-${end}`;
+}
 
 function isAllowedSaavnUrl(raw: string): boolean {
   try {
@@ -74,12 +89,11 @@ export default async function handleUnifiedStream(
     );
   }
 
-  // Stream audio bytes straight from our own app origin with full Range support.
+  // Stream audio bytes straight from our own app origin in 1.5 MB Range slices.
   const upstreamHeaders: Record<string, string> = {
     "User-Agent": "Mozilla/5.0",
+    Range: clampRangeHeader(request.headers.get("Range")),
   };
-  const range = request.headers.get("Range");
-  if (range) upstreamHeaders["Range"] = range;
 
   let upstream: Response;
   try {

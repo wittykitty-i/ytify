@@ -71,7 +71,13 @@ export default defineConfig(({ command }) => ({
         background_color: "#e6e6e6",
       },
       disable: command !== "build",
-      includeAssets: ["*.woff2", "ytify_banner.webp"],
+      includeAssets: ["*.woff2", "favicon.svg", "ytsongx-logo.jpg", "ytify_banner.webp"],
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+      },
     }),
   ],
   css: {

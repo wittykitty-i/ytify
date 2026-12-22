@@ -127,6 +127,38 @@ function addToHistory(song: Song) {
   saveHistory(next);
 }
 
+function isSafeDirectAudioUrl(raw: unknown): raw is string {
+  if (typeof raw !== "string") return false;
+  try {
+    const u = new URL(raw);
+    return (
+      u.protocol === "https:" &&
+      (u.hostname === "saavncdn.com" || u.hostname.endsWith(".saavncdn.com"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function resolveDirectUrl(song: Song): Promise<string | null> {
+  if (song.source === "youtube") return null;
+  const q = state.quality;
+  if (isSafeDirectAudioUrl(song.streamUrl)) {
+    return song.streamUrl.replace(/_\d+\.mp4$/, `_${q}.mp4`);
+  }
+  try {
+    const res = await fetch(
+      `/api/stream?id=${encodeURIComponent(`saavn:${song.rawId}`)}&q=${q}&resolve=1`,
+      { headers: { Accept: "application/json" } },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { directUrl?: string };
+    return isSafeDirectAudioUrl(data.directUrl) ? data.directUrl : null;
+  } catch {
+    return null;
+  }
+}
+
 function buildStreamCandidates(song: Song): {
   proxyUrl: string;
   directUrl: string | null;
@@ -139,28 +171,28 @@ function buildStreamCandidates(song: Song): {
     };
   }
   const proxyUrl = `/api/stream?id=${encodeURIComponent(`saavn:${song.rawId}`)}&q=${q}`;
-  const directUrl =
-    song.streamUrl && song.streamUrl.startsWith("https://aac.saavncdn.com/")
-      ? song.streamUrl.replace(/_\d+\.mp4$/, `_${q}.mp4`)
-      : null;
+  const directUrl = isSafeDirectAudioUrl(song.streamUrl)
+    ? song.streamUrl.replace(/_\d+\.mp4$/, `_${q}.mp4`)
+    : null;
   return { proxyUrl, directUrl };
 }
 
 async function startSongAudio(song: Song, sessionId: number) {
   const { proxyUrl, directUrl } = buildStreamCandidates(song);
 
-  // Prefer same-origin /api/stream in "proxy" mode or when direct host is unavailable;
-  // in "auto" mode, start with same-origin stream for universal network reliability
-  // and silently fall back to direct CDN if needed.
-  if (state.streamMode === "direct" && directUrl) {
-    currentAttemptMode = "direct";
-    audio.src = directUrl;
-  } else if (state.streamMode === "proxy") {
-    currentAttemptMode = "proxy";
-    audio.src = proxyUrl;
+  if (state.streamMode === "direct") {
+    const resolvedDirect = directUrl || (await resolveDirectUrl(song));
+    if (sessionId !== playSessionId) return;
+    if (resolvedDirect) {
+      currentAttemptMode = "direct";
+      audio.src = resolvedDirect;
+    } else {
+      currentAttemptMode = "proxy";
+      audio.src = proxyUrl;
+    }
   } else {
-    // Auto mode: use same-origin audio stream endpoint so playback works
-    // seamlessly even on restricted networks without requiring external media hosts.
+    // Smart Auto & App Server: start with same-origin chunked /api/stream endpoint
+    // so playback works cleanly on every network without external host dependencies.
     currentAttemptMode = "proxy";
     audio.src = proxyUrl;
   }
@@ -187,17 +219,23 @@ async function startSongAudio(song: Song, sessionId: number) {
     } else if (
       !triedFallback &&
       currentAttemptMode === "proxy" &&
-      directUrl &&
+      song.source !== "youtube" &&
       state.streamMode === "auto"
     ) {
       triedFallback = true;
-      currentAttemptMode = "direct";
-      audio.src = directUrl;
-      audio.play().catch(() => {
-        if (sessionId === playSessionId) {
-          setState({ isLoading: false, isPlaying: false });
-        }
-      });
+      const fallbackUrl = directUrl || (await resolveDirectUrl(song));
+      if (sessionId !== playSessionId) return;
+      if (fallbackUrl) {
+        currentAttemptMode = "direct";
+        audio.src = fallbackUrl;
+        audio.play().catch(() => {
+          if (sessionId === playSessionId) {
+            setState({ isLoading: false, isPlaying: false });
+          }
+        });
+      } else {
+        setState({ isLoading: false, isPlaying: false });
+      }
     } else {
       setState({ isLoading: false, isPlaying: false });
     }
@@ -335,19 +373,29 @@ export function setQuality(q: AudioQuality) {
   setState("quality", q);
   saveQuality(q);
   if (state.current) {
+    const song = state.current;
     const resumeAt = audio.currentTime || 0;
     const wasPlaying = !audio.paused;
-    const { proxyUrl, directUrl } = buildStreamCandidates(state.current);
-    audio.src =
-      state.streamMode === "direct" && directUrl ? directUrl : proxyUrl;
-    audio.addEventListener(
-      "loadedmetadata",
-      () => {
-        audio.currentTime = Math.min(resumeAt, audio.duration || resumeAt);
-        if (wasPlaying) audio.play().catch(() => {});
-      },
-      { once: true },
-    );
+    const sessionId = ++playSessionId;
+    triedFallback = false;
+    void (async () => {
+      const { proxyUrl, directUrl } = buildStreamCandidates(song);
+      let nextSrc = proxyUrl;
+      if (state.streamMode === "direct") {
+        nextSrc = directUrl || (await resolveDirectUrl(song)) || proxyUrl;
+      }
+      if (sessionId !== playSessionId) return;
+      currentAttemptMode = nextSrc === proxyUrl ? "proxy" : "direct";
+      audio.src = nextSrc;
+      audio.addEventListener(
+        "loadedmetadata",
+        () => {
+          audio.currentTime = Math.min(resumeAt, audio.duration || resumeAt);
+          if (wasPlaying) audio.play().catch(() => {});
+        },
+        { once: true },
+      );
+    })();
   }
   showToast(`Audio quality set to ${q} kbps`);
 }
@@ -504,13 +552,25 @@ audio.addEventListener("error", () => {
   if (
     !triedFallback &&
     currentAttemptMode === "proxy" &&
-    directUrl &&
+    song.source !== "youtube" &&
     state.streamMode === "auto"
   ) {
     triedFallback = true;
-    currentAttemptMode = "direct";
-    audio.src = directUrl;
-    audio.play().catch(() => {});
+    void (async () => {
+      const fallbackUrl = directUrl || (await resolveDirectUrl(song));
+      if (sessionId !== playSessionId) return;
+      if (fallbackUrl) {
+        currentAttemptMode = "direct";
+        audio.src = fallbackUrl;
+        audio.play().catch(() => {});
+      } else {
+        setState({
+          isLoading: false,
+          isPlaying: false,
+          error: "This track is currently unavailable. Try another song.",
+        });
+      }
+    })();
     return;
   }
   if (

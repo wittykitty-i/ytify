@@ -13,8 +13,12 @@
       "netlify/**"
     ]
   },
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
-    "solid-js": "^1.9.19"
+    "solid-js": "^1.9.19",
+    "youtubei.js": "18.3.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261112.1",
@@ -33,8 +37,7 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vite-plugin-pwa": "^2.0.0",
-    "vite-plugin-solid": "^2.11.16",
-    "youtubei.js": "18.3.0"
+    "vite-plugin-solid": "^2.11.16"
   },
   "overrides": {
     "glob": "^14.0.5",

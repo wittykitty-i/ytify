@@ -180,7 +180,15 @@ export default async function getSaavn(params: {
   } catch {
     return null;
   }
-  if (!parsed.hostname.endsWith("saavncdn.com")) return null;
+  if (
+    parsed.protocol !== "https:" ||
+    !(
+      parsed.hostname === "saavncdn.com" ||
+      parsed.hostname.endsWith(".saavncdn.com")
+    )
+  ) {
+    return null;
+  }
 
   const basePath = parsed.pathname.replace(/_\d+\.mp4$/, "");
   const streamUrl = `https://aac.saavncdn.com${basePath}_${bitrate}.mp4`;
