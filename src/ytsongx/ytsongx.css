@@ -624,11 +624,20 @@ select:focus-visible {
   object-fit: cover;
   object-position: center 25%;
   opacity: 0.62;
-  transition: transform 0.6s ease;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+}
+
+.ytx-hero-bg.is-mono {
+  filter: grayscale(1) contrast(1.08);
 }
 
 .ytx-hero-card:hover .ytx-hero-bg {
-  transform: scale(1.03);
+  transform: scale(1.04);
+  opacity: 0.72;
+}
+
+.ytx-hero-card:hover .ytx-hero-bg.is-mono {
+  filter: grayscale(0) contrast(1) saturate(1.08);
 }
 
 .ytx-hero-scrim {
@@ -773,7 +782,8 @@ select:focus-visible {
   grid-auto-columns: minmax(128px, 148px);
   gap: 12px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 10px 6px 14px;
+  margin: -6px -6px -6px;
   scrollbar-width: thin;
 }
 
@@ -795,12 +805,16 @@ select:focus-visible {
   border-radius: 14px;
   overflow: hidden;
   background: #e6e4f2;
-  box-shadow: 0 4px 14px rgba(20, 20, 38, 0.08);
-  transition: transform 0.2s ease;
+  border: 1.5px solid rgba(20, 20, 38, 0.08);
+  box-shadow: 0 5px 16px rgba(20, 20, 38, 0.08);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
-.ytx-card:hover .ytx-card-img-wrap {
-  transform: translateY(-2px);
+.ytx-card:hover .ytx-card-img-wrap,
+.ytx-card:focus-visible .ytx-card-img-wrap {
+  transform: translateY(-4px);
+  border-color: rgba(255, 59, 92, 0.42);
+  box-shadow: 0 14px 28px -8px rgba(255, 59, 92, 0.2), 0 8px 18px rgba(20, 20, 38, 0.12);
 }
 
 .ytx-card-img {
@@ -808,14 +822,21 @@ select:focus-visible {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: filter 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ytx-card-img.is-mono {
   filter: grayscale(1) contrast(1.06);
 }
 
-.ytx-card:hover .ytx-card-img.is-mono {
-  filter: grayscale(0.1) contrast(1.02);
+.ytx-card:hover .ytx-card-img,
+.ytx-card:focus-visible .ytx-card-img {
+  transform: scale(1.045);
+}
+
+.ytx-card:hover .ytx-card-img.is-mono,
+.ytx-card:focus-visible .ytx-card-img.is-mono {
+  filter: grayscale(0) contrast(1) saturate(1.08);
 }
 
 .ytx-card-title {
@@ -1026,15 +1047,21 @@ select:focus-visible {
   object-fit: cover;
   flex-shrink: 0;
   background: #e2e0ef;
+  transition: filter 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease;
 }
 
 .ytx-row-thumb.is-mono {
   filter: grayscale(1) contrast(1.06);
 }
 
+.ytx-track-row:hover .ytx-row-thumb,
+.ytx-track-row.active .ytx-row-thumb {
+  transform: scale(1.05);
+}
+
 .ytx-track-row:hover .ytx-row-thumb.is-mono,
 .ytx-track-row.active .ytx-row-thumb.is-mono {
-  filter: none;
+  filter: grayscale(0) contrast(1) saturate(1.06);
 }
 
 .ytx-cell-text {
@@ -1405,6 +1432,19 @@ select:focus-visible {
   object-fit: cover;
   flex-shrink: 0;
   background: #e4e2f0;
+  transition: filter 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s ease;
+}
+
+.ytx-recent-thumb.is-mono {
+  filter: grayscale(1) contrast(1.06);
+}
+
+.ytx-recent-row:hover .ytx-recent-thumb {
+  transform: scale(1.05);
+}
+
+.ytx-recent-row:hover .ytx-recent-thumb.is-mono {
+  filter: grayscale(0) contrast(1) saturate(1.06);
 }
 
 .ytx-recent-meta {
@@ -1463,10 +1503,19 @@ select:focus-visible {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: filter 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ytx-now-art.is-mono {
   filter: grayscale(1) contrast(1.06);
+}
+
+.ytx-now-card:hover .ytx-now-art {
+  transform: scale(1.03);
+}
+
+.ytx-now-card:hover .ytx-now-art.is-mono {
+  filter: grayscale(0) contrast(1) saturate(1.08);
 }
 
 .ytx-now-foot {
@@ -2215,14 +2264,14 @@ select:focus-visible {
 
 .ytx-carousel-arrow {
   position: absolute;
-  top: 72px;
+  top: 84px;
   transform: translateY(-50%);
-  z-index: 4;
+  z-index: 5;
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid rgba(20, 20, 38, 0.12);
-  background: rgba(255, 255, 255, 0.94);
+  border: 1.5px solid rgba(20, 20, 38, 0.12);
+  background: rgba(255, 255, 255, 0.96);
   color: var(--ink);
   font-size: 1.35rem;
   line-height: 1;
@@ -2230,29 +2279,33 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 22px rgba(20, 20, 38, 0.14);
-  transition: transform 0.14s ease, background-color 0.14s ease;
+  box-shadow: 0 8px 22px rgba(20, 20, 38, 0.16);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .ytx-carousel-arrow:hover {
-  transform: translateY(-50%) scale(1.06);
+  transform: translateY(-50%) scale(1.08);
   background: #ffffff;
+  border-color: rgba(255, 59, 92, 0.4);
+  color: var(--accent);
 }
 
 .ytx-carousel-arrow.is-left {
-  left: -10px;
+  left: -6px;
 }
 
 .ytx-carousel-arrow.is-right {
-  right: -10px;
+  right: -6px;
 }
 
 .ytx-pod-track {
   display: flex;
-  gap: 14px;
+  gap: 15px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  padding: 2px 2px 8px;
+  /* Generous vertical & edge padding so lifted hover borders and glowing shadows never clip */
+  padding: 12px 10px 18px;
+  margin: -6px -10px -10px;
   scrollbar-width: none;
 }
 
@@ -2265,24 +2318,32 @@ select:focus-visible {
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(20, 20, 38, 0.08);
-  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(20, 20, 38, 0.085);
+  border-radius: 17px;
   overflow: hidden;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(24, 24, 52, 0.06);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  box-shadow: 0 6px 20px rgba(24, 24, 52, 0.06);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease, background-color 0.24s ease;
 }
 
-.ytx-pod-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(24, 24, 52, 0.11);
-  border-color: rgba(255, 59, 92, 0.28);
+.ytx-pod-card:hover,
+.ytx-pod-card:focus-visible {
+  transform: translateY(-4px);
+  background: #ffffff;
+  border-color: rgba(255, 59, 92, 0.48);
+  box-shadow:
+    0 16px 32px -10px rgba(255, 59, 92, 0.24),
+    0 10px 22px -6px rgba(20, 20, 38, 0.12),
+    0 0 0 3px rgba(255, 59, 92, 0.09);
+  outline: none;
 }
 
 .ytx-pod-card.active {
-  border-color: rgba(255, 59, 92, 0.6);
-  box-shadow: 0 10px 26px rgba(255, 59, 92, 0.16);
+  border-color: rgba(255, 59, 92, 0.72);
+  box-shadow:
+    0 12px 26px -6px rgba(255, 59, 92, 0.24),
+    0 0 0 3px rgba(255, 59, 92, 0.12);
 }
 
 .ytx-pod-thumb-wrap {
@@ -2298,15 +2359,23 @@ select:focus-visible {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.24s ease;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ytx-pod-thumb.is-mono {
-  filter: grayscale(1);
+  filter: grayscale(1) contrast(1.06);
 }
 
-.ytx-pod-card:hover .ytx-pod-thumb {
-  transform: scale(1.035);
+.ytx-pod-card:hover .ytx-pod-thumb,
+.ytx-pod-card:focus-visible .ytx-pod-thumb,
+.ytx-pod-card.active .ytx-pod-thumb {
+  transform: scale(1.045);
+}
+
+.ytx-pod-card:hover .ytx-pod-thumb.is-mono,
+.ytx-pod-card:focus-visible .ytx-pod-thumb.is-mono,
+.ytx-pod-card.active .ytx-pod-thumb.is-mono {
+  filter: grayscale(0) contrast(1) saturate(1.08);
 }
 
 .ytx-pod-shade {
@@ -2437,10 +2506,12 @@ select:focus-visible {
 /* Official Music Channels Carousel */
 .ytx-channel-track {
   display: flex;
-  gap: 12px;
+  gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  padding: 2px 2px 8px;
+  /* Generous vertical & edge padding so lifted hover borders and glowing rings never clip */
+  padding: 12px 10px 18px;
+  margin: -6px -10px -10px;
   scrollbar-width: none;
 }
 
@@ -2449,50 +2520,62 @@ select:focus-visible {
 }
 
 .ytx-ch-card {
-  flex: 0 0 148px;
+  flex: 0 0 152px;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 16px 12px 14px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(20, 20, 38, 0.08);
-  box-shadow: 0 8px 22px rgba(24, 24, 52, 0.055);
+  gap: 9px;
+  padding: 17px 12px 15px;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(20, 20, 38, 0.085);
+  box-shadow: 0 6px 20px rgba(24, 24, 52, 0.055);
   cursor: pointer;
   text-align: center;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
 }
 
-.ytx-ch-card:hover {
-  transform: translateY(-3px);
+.ytx-ch-card:hover,
+.ytx-ch-card:focus-visible {
+  transform: translateY(-4px);
+  background: #ffffff;
   border-color: var(--ch-accent, var(--accent));
-  box-shadow: 0 12px 28px rgba(24, 24, 52, 0.1);
+  box-shadow:
+    0 16px 30px -10px color-mix(in srgb, var(--ch-accent, var(--accent)) 32%, rgba(20, 20, 38, 0.14)),
+    0 0 0 3px color-mix(in srgb, var(--ch-accent, var(--accent)) 12%, transparent);
+  outline: none;
 }
 
 .ytx-ch-card.active {
+  background: #ffffff;
   border-color: var(--ch-accent, var(--accent));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ch-accent, var(--accent)) 28%, transparent);
+  box-shadow:
+    0 12px 26px -8px color-mix(in srgb, var(--ch-accent, var(--accent)) 30%, rgba(20, 20, 38, 0.1)),
+    0 0 0 3px color-mix(in srgb, var(--ch-accent, var(--accent)) 18%, transparent);
 }
 
 .ytx-ch-avatar-wrap {
-  width: 68px;
-  height: 68px;
+  width: 70px;
+  height: 70px;
   border-radius: 999px;
   background: #ffffff;
-  padding: 2px;
-  border: 2px solid rgba(20, 20, 38, 0.08);
-  box-shadow: 0 6px 14px rgba(20, 20, 38, 0.1);
+  padding: 2.5px;
+  border: 2px solid rgba(20, 20, 38, 0.09);
+  box-shadow: 0 6px 16px rgba(20, 20, 38, 0.09);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ytx-ch-card:hover .ytx-ch-avatar-wrap,
+.ytx-ch-card:focus-visible .ytx-ch-avatar-wrap,
 .ytx-ch-card.active .ytx-ch-avatar-wrap {
   border-color: var(--ch-accent, var(--accent));
+  box-shadow: 0 8px 20px -4px color-mix(in srgb, var(--ch-accent, var(--accent)) 36%, transparent);
+  transform: scale(1.04);
 }
 
 .ytx-ch-avatar {
@@ -2501,6 +2584,17 @@ select:focus-visible {
   border-radius: 999px;
   object-fit: cover;
   display: block;
+  transition: filter 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ytx-ch-avatar.is-mono {
+  filter: grayscale(1) contrast(1.08);
+}
+
+.ytx-ch-card:hover .ytx-ch-avatar.is-mono,
+.ytx-ch-card:focus-visible .ytx-ch-avatar.is-mono,
+.ytx-ch-card.active .ytx-ch-avatar.is-mono {
+  filter: grayscale(0) contrast(1) saturate(1.08);
 }
 
 .ytx-ch-name {
@@ -2569,6 +2663,19 @@ select:focus-visible {
   border: 3px solid #ffffff;
   box-shadow: 0 8px 20px rgba(20, 20, 38, 0.14);
   flex-shrink: 0;
+  transition: filter 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s ease;
+}
+
+.ytx-channel-banner-avatar.is-mono {
+  filter: grayscale(1) contrast(1.06);
+}
+
+.ytx-channel-banner:hover .ytx-channel-banner-avatar.is-mono {
+  filter: grayscale(0) contrast(1) saturate(1.08);
+}
+
+.ytx-channel-banner:hover .ytx-channel-banner-avatar {
+  transform: scale(1.04);
 }
 
 .ytx-channel-banner-meta {
@@ -2657,6 +2764,135 @@ select:focus-visible {
 
   .ytx-channel-banner {
     padding: 16px;
+  }
+}
+
+/* Collapsible Frosted YouTube & Podcast Mini-Player Dock */
+.ytx-yt-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 296px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(20, 20, 38, 0.12);
+  box-shadow: 0 18px 44px -10px rgba(20, 20, 38, 0.24), 0 0 0 3px rgba(255, 59, 92, 0.08);
+  z-index: 55;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(16px) scale(0.96);
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s ease;
+}
+
+.ytx-yt-dock.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.ytx-yt-dock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(20, 20, 38, 0.08);
+}
+
+.ytx-yt-dock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ytx-yt-dock-label > .truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.ytx-yt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.2);
+  flex-shrink: 0;
+}
+
+.ytx-yt-dock-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ytx-yt-ctrl {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 38, 0.1);
+  background: rgba(242, 241, 248, 0.9);
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ytx-yt-ctrl:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.ytx-yt-player-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0f0f1a;
+  transition: height 0.2s ease;
+}
+
+.ytx-yt-dock.is-minimized .ytx-yt-player-wrap {
+  position: absolute;
+  width: 200px;
+  height: 112px;
+  opacity: 0.01;
+  pointer-events: none;
+  left: -400px;
+  bottom: 0;
+}
+
+.ytx-yt-dock.is-minimized .ytx-yt-dock-bar {
+  border-bottom: none;
+}
+
+.ytx-yt-player-slot,
+.ytx-yt-player-slot > iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+@media (max-width: 880px) {
+  .ytx-yt-dock {
+    right: 10px;
+    left: 10px;
+    width: auto;
+    bottom: 72px;
   }
 }
 

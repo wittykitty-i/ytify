@@ -23,6 +23,20 @@ import {
   saveStreamMode,
   saveVolume,
 } from "./storage";
+import {
+  isYtEngineActive,
+  preloadYtApi,
+  setYtEngineCallbacks,
+  startYtEngine,
+  stopYtEngine,
+  ytEnginePause,
+  ytEnginePlay,
+  ytEngineSeekTo,
+  ytEngineSetRate,
+  ytEngineSetVolume,
+} from "./ytEngine";
+
+export { preloadYtApi };
 
 interface PlayerState {
   current: Song | null;
@@ -44,6 +58,7 @@ interface PlayerState {
   streamMode: StreamMode;
   error: string;
   toast: string;
+  ytVisible: boolean;
 }
 
 export const [state, setState] = createStore<PlayerState>({
@@ -66,7 +81,13 @@ export const [state, setState] = createStore<PlayerState>({
   streamMode: loadStreamMode(),
   error: "",
   toast: "",
+  ytVisible: false,
 });
+
+export function stopYtPlayback() {
+  stopYtEngine();
+  setState({ ytVisible: false, isPlaying: false, isLoading: false });
+}
 
 const audio = new Audio();
 audio.preload = "auto";
@@ -99,18 +120,20 @@ function syncMediaSession(song: Song) {
   }
 }
 
-function updatePositionState() {
+function updatePositionState(posOverride?: number, durOverride?: number) {
   if (
     !("mediaSession" in navigator) ||
     !("setPositionState" in navigator.mediaSession)
   )
     return;
-  if (Number.isFinite(audio.duration) && audio.duration > 0) {
+  const dur = durOverride ?? (isYtEngineActive() ? state.duration : audio.duration);
+  const pos = posOverride ?? (isYtEngineActive() ? state.currentTime : audio.currentTime || 0);
+  if (Number.isFinite(dur) && dur > 0) {
     try {
       navigator.mediaSession.setPositionState({
-        duration: audio.duration,
-        playbackRate: audio.playbackRate || 1,
-        position: Math.min(audio.currentTime || 0, audio.duration),
+        duration: dur,
+        playbackRate: state.playbackRate || 1,
+        position: Math.min(Math.max(0, pos), dur),
       });
     } catch {
       // Ignore transient range mismatches.
@@ -253,21 +276,110 @@ async function resolveYouTubeCatalogMatch(
   }
 }
 
+function isYouTubePodcast(song: Song): boolean {
+  if (song.source !== "youtube") return false;
+  if (song.duration >= 600) return true;
+  if (/\bpodcast\b/i.test(song.album || "")) return true;
+  if (
+    /\b(podcast|full episode|unfiltered|interview|ep\s?\d+|episode\s?\d+)\b/i.test(
+      song.title || "",
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function silenceHtmlAudio() {
+  try {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  } catch {
+    // Ignore.
+  }
+}
+
+async function tryLaunchYtEngine(
+  song: Song,
+  sessionId: number,
+): Promise<boolean> {
+  if (song.source !== "youtube" || !/^[a-zA-Z0-9_-]{11}$/.test(song.rawId)) {
+    return false;
+  }
+  silenceHtmlAudio();
+  currentAttemptMode = "youtube";
+  const ok = await startYtEngine(song.rawId, {
+    volume: state.volume,
+    muted: state.muted,
+    rate: state.playbackRate,
+  });
+  if (sessionId !== playSessionId) return false;
+  return ok;
+}
+
 async function startSongAudio(song: Song, sessionId: number) {
+  // Always stop whichever engine was previously active so audio never overlaps.
+  stopYtEngine();
+  silenceHtmlAudio();
+
   let { proxyUrl, directUrl } = buildStreamCandidates(song);
 
-  // For songs imported from shared YouTube / YouTube Music playlists, match the
-  // exact track in the fast audio catalog first so playback works reliably
-  // everywhere (including Vercel and restricted networks).
+  // Podcast episodes hosted on YouTube play directly via YouTube audio engine
+  // (never risk matching a long conversation to an unrelated music track).
+  if (isYouTubePodcast(song)) {
+    const ok = await tryLaunchYtEngine(song, sessionId);
+    if (sessionId !== playSessionId) return;
+    if (!ok) {
+      setState({
+        isLoading: false,
+        isPlaying: false,
+        error: "Could not start this YouTube podcast. Please try another episode.",
+      });
+    }
+    return;
+  }
+
+  // For YouTube / YouTube Music songs & official brand channels: try exact
+  // fast audio-catalog match first; if unavailable, seamlessly use the YouTube
+  // browser audio engine so every track plays without errors.
+  let matchedCatalog = false;
   if (song.source === "youtube" && song.title !== "YouTube Audio Stream") {
     const matched = await resolveYouTubeCatalogMatch(song);
     if (sessionId !== playSessionId) return;
     if (matched?.saavnId) {
+      matchedCatalog = true;
       proxyUrl = `/api/stream?id=${encodeURIComponent(`saavn:${matched.saavnId}`)}&q=${state.quality}`;
     }
     if (matched?.directUrl) {
+      matchedCatalog = true;
       directUrl = matched.directUrl;
     }
+    if (!matchedCatalog) {
+      // No exact catalog match -> play the exact YouTube / YT Music stream directly.
+      const ok = await tryLaunchYtEngine(song, sessionId);
+      if (sessionId !== playSessionId) return;
+      if (!ok) {
+        setState({
+          isLoading: false,
+          isPlaying: false,
+          error: "This YouTube track could not start right now. Try another song.",
+        });
+      }
+      return;
+    }
+  } else if (song.source === "youtube") {
+    // Raw pasted YouTube URL with no title yet -> play directly via YouTube engine.
+    const ok = await tryLaunchYtEngine(song, sessionId);
+    if (sessionId !== playSessionId) return;
+    if (!ok) {
+      setState({
+        isLoading: false,
+        isPlaying: false,
+        error: "This YouTube track could not start right now. Try another song.",
+      });
+    }
+    return;
   }
 
   if (song.source === "podcast") {
@@ -292,8 +404,6 @@ async function startSongAudio(song: Song, sessionId: number) {
       audio.src = proxyUrl;
     }
   } else {
-    // Smart Auto & App Server: start with same-origin chunked /api/stream endpoint
-    // so playback works cleanly on every network without external host dependencies.
     currentAttemptMode = "proxy";
     audio.src = proxyUrl;
   }
@@ -307,13 +417,18 @@ async function startSongAudio(song: Song, sessionId: number) {
     setState({ isPlaying: true, isLoading: false, error: "" });
   } catch {
     if (sessionId !== playSessionId) return;
-    // Try alternate source silently once when auto-playing.
     if (!triedFallback && currentAttemptMode === "direct" && state.streamMode === "auto") {
       triedFallback = true;
       currentAttemptMode = "proxy";
       audio.src = proxyUrl;
-      audio.play().catch(() => {
-        if (sessionId === playSessionId) {
+      audio.play().catch(async () => {
+        if (sessionId !== playSessionId) return;
+        if (song.source === "youtube") {
+          const ok = await tryLaunchYtEngine(song, sessionId);
+          if (!ok && sessionId === playSessionId) {
+            setState({ isLoading: false, isPlaying: false });
+          }
+        } else {
           setState({ isLoading: false, isPlaying: false });
         }
       });
@@ -335,6 +450,12 @@ async function startSongAudio(song: Song, sessionId: number) {
           }
         });
       } else {
+        setState({ isLoading: false, isPlaying: false });
+      }
+    } else if (!triedFallback && song.source === "youtube") {
+      triedFallback = true;
+      const ok = await tryLaunchYtEngine(song, sessionId);
+      if (!ok && sessionId === playSessionId) {
         setState({ isLoading: false, isPlaying: false });
       }
     } else {
@@ -376,6 +497,14 @@ export function playAll(songs: Song[]) {
 
 export function togglePlay() {
   if (!state.current) return;
+  if (isYtEngineActive()) {
+    if (state.isPlaying) {
+      ytEnginePause();
+    } else {
+      ytEnginePlay();
+    }
+    return;
+  }
   if (audio.paused) {
     if (!audio.src) {
       void startSongAudio(state.current, ++playSessionId);
@@ -391,8 +520,13 @@ export function playNext() {
   const q = state.queue;
   if (q.length === 0) {
     if (state.repeat === "all" && state.current) {
-      audio.currentTime = 0;
-      audio.play().catch(() => {});
+      if (isYtEngineActive()) {
+        ytEngineSeekTo(0);
+        ytEnginePlay();
+      } else {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      }
     } else {
       setState("isPlaying", false);
     }
@@ -413,7 +547,8 @@ export function playNext() {
 }
 
 export function playPrev() {
-  if (audio.currentTime > 4) {
+  const elapsed = isYtEngineActive() ? state.currentTime : audio.currentTime;
+  if (elapsed > 4) {
     seekTo(0);
     return;
   }
@@ -431,31 +566,39 @@ export function playPrev() {
 export function seekTo(seconds: number) {
   const max = state.duration || audio.duration || 0;
   const clamped = Math.max(0, max > 0 ? Math.min(seconds, max) : seconds);
-  try {
-    audio.currentTime = clamped;
-  } catch {
-    // Ignore before metadata loads.
+  if (isYtEngineActive()) {
+    ytEngineSeekTo(clamped);
+  } else {
+    try {
+      audio.currentTime = clamped;
+    } catch {
+      // Ignore before metadata loads.
+    }
   }
   setState("currentTime", clamped);
-  updatePositionState();
+  updatePositionState(clamped);
 }
 
 export function setVolume(vol: number) {
   const clamped = Math.max(0, Math.min(1, vol));
   audio.volume = clamped;
+  ytEngineSetVolume(clamped, clamped === 0);
   setState({ volume: clamped, muted: clamped === 0 });
   saveVolume(clamped);
 }
 
 export function toggleMute() {
   const nextMuted = !state.muted;
-  audio.volume = nextMuted ? 0 : state.volume || 0.8;
+  const vol = nextMuted ? 0 : state.volume || 0.8;
+  audio.volume = vol;
+  ytEngineSetVolume(state.volume || 0.8, nextMuted);
   setState("muted", nextMuted);
 }
 
 export function setPlaybackRate(rate: number) {
   const safe = Math.max(0.5, Math.min(2, rate));
   audio.playbackRate = safe;
+  ytEngineSetRate(safe);
   setState("playbackRate", safe);
   updatePositionState();
 }
@@ -473,7 +616,7 @@ export function cycleRepeat() {
 export function setQuality(q: AudioQuality) {
   setState("quality", q);
   saveQuality(q);
-  if (state.current) {
+  if (state.current && !isYtEngineActive()) {
     const song = state.current;
     const resumeAt = audio.currentTime || 0;
     const wasPlaying = !audio.paused;
@@ -702,7 +845,26 @@ audio.addEventListener("error", () => {
     return;
   }
 
-  // If a pasted YouTube track cannot stream from the server directly, gently stop.
+  // If a YouTube/YT Music song failed on proxy/direct HTML audio, seamlessly
+  // hand it off to the browser YouTube audio engine!
+  if (
+    !triedFallback &&
+    song.source === "youtube" &&
+    currentAttemptMode !== "youtube"
+  ) {
+    triedFallback = true;
+    void tryLaunchYtEngine(song, sessionId).then((ok) => {
+      if (!ok && sessionId === playSessionId) {
+        setState({
+          isLoading: false,
+          isPlaying: false,
+          error: "This track is currently unavailable. Try another song.",
+        });
+      }
+    });
+    return;
+  }
+
   if (sessionId === playSessionId) {
     setState({
       isLoading: false,
@@ -710,6 +872,78 @@ audio.addEventListener("error", () => {
       error: "This track is currently unavailable. Try another song.",
     });
   }
+});
+
+// Wire browser YouTube / YouTube Music audio engine events once.
+setYtEngineCallbacks({
+  onState: (st) => {
+    if (st === "playing") {
+      setState({ isPlaying: true, isLoading: false, error: "" });
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "playing";
+      }
+      updatePositionState();
+    } else if (st === "paused") {
+      setState("isPlaying", false);
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "paused";
+      }
+    } else if (st === "buffering") {
+      setState("isLoading", true);
+    } else if (st === "ended") {
+      if (state.repeat === "one") {
+        ytEngineSeekTo(0);
+        ytEnginePlay();
+        return;
+      }
+      playNext();
+    }
+  },
+  onProgress: (t, d) => {
+    setState("currentTime", t);
+    if (d > 0 && state.duration !== d) {
+      setState("duration", d);
+    }
+    updatePositionState(t, d > 0 ? d : undefined);
+  },
+  onVisibility: (visible) => {
+    setState("ytVisible", visible);
+  },
+  onError: () => {
+    const song = state.current;
+    const sessionId = playSessionId;
+    if (!song) return;
+    // If embedding is disabled for a YouTube music track, try catalog audio match once.
+    if (!triedFallback && song.source === "youtube" && !isYouTubePodcast(song)) {
+      triedFallback = true;
+      void resolveYouTubeCatalogMatch(song).then((matched) => {
+        if (sessionId !== playSessionId) return;
+        const src = matched?.saavnId
+          ? `/api/stream?id=${encodeURIComponent(`saavn:${matched.saavnId}`)}&q=${state.quality}`
+          : matched?.directUrl;
+        if (src) {
+          stopYtEngine();
+          currentAttemptMode = matched?.saavnId ? "proxy" : "direct";
+          audio.src = src;
+          audio.play().catch(() => {});
+        } else {
+          setState({
+            isLoading: false,
+            isPlaying: false,
+            error: "This video restricts embedded playback. Try another track.",
+          });
+        }
+      });
+      return;
+    }
+    if (sessionId === playSessionId) {
+      setState({
+        isLoading: false,
+        isPlaying: false,
+        error: "This track is currently unavailable. Try another episode.",
+      });
+    }
+  },
 });
 
 if ("mediaSession" in navigator) {

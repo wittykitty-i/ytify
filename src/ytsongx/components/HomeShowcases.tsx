@@ -186,6 +186,7 @@ export function PopularPodcastsShelf(props: PodcastsShelfProps) {
 interface ChannelsShelfProps {
   channels: MusicChannel[];
   loading: boolean;
+  coverMono?: boolean;
   activeChannelId?: string | null;
   onSelectChannel: (channel: MusicChannel) => void;
 }
@@ -250,6 +251,7 @@ export function MusicChannelsShelf(props: ChannelsShelfProps) {
                     referrerPolicy="no-referrer"
                     loading="lazy"
                     class="ytx-ch-avatar"
+                    classList={{ "is-mono": props.coverMono !== false }}
                     onError={(e) => {
                       e.currentTarget.src = "/ytsongx-logo.jpg";
                     }}

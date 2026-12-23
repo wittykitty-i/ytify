@@ -30,6 +30,7 @@ import {
   playNext,
   playPrev,
   playSong,
+  preloadYtApi,
   removeFromQueue,
   removeSongFromPlaylist,
   saveImportedPlaylist,
@@ -41,6 +42,7 @@ import {
   setVolume,
   showToast,
   state,
+  stopYtPlayback,
   toggleFavorite,
   toggleMute,
   togglePlay,
@@ -116,6 +118,7 @@ export default function App() {
   const [musicChannels, setMusicChannels] = createSignal<MusicChannel[]>([]);
   const [channelsLoading, setChannelsLoading] = createSignal(false);
   const [activeChannel, setActiveChannel] = createSignal<MusicChannel | null>(null);
+  const [ytMinimized, setYtMinimized] = createSignal(false);
 
   const feedCache = new Map<string, FeedResponse>();
   const podcastCache = new Map<
@@ -576,6 +579,9 @@ export default function App() {
     void loadCategory("trending");
     void loadYouTubePodcasts("all");
     void loadMusicChannels();
+    // Pre-warm YouTube IFrame API so clicking any podcast or YouTube song
+    // starts immediately inside the user's click gesture.
+    void preloadYtApi().catch(() => {});
   });
 
   function renderTrackTable(
@@ -925,6 +931,7 @@ export default function App() {
                         alt={ch().name}
                         referrerPolicy="no-referrer"
                         class="ytx-channel-banner-avatar"
+                        classList={{ "is-mono": state.coverStyle === "mono" }}
                         onError={(e) => {
                           e.currentTarget.src = "/ytsongx-logo.jpg";
                         }}
@@ -1030,6 +1037,7 @@ export default function App() {
                     alt=""
                     referrerPolicy="no-referrer"
                     class="ytx-hero-bg"
+                    classList={{ "is-mono": state.coverStyle === "mono" }}
                     onError={(e) => {
                       e.currentTarget.src = "/ytsongx-logo.jpg";
                     }}
@@ -1136,6 +1144,7 @@ export default function App() {
               <MusicChannelsShelf
                 channels={musicChannels()}
                 loading={channelsLoading()}
+                coverMono={state.coverStyle === "mono"}
                 activeChannelId={activeChannel()?.id || null}
                 onSelectChannel={(ch) => void openMusicChannel(ch)}
               />
@@ -1987,6 +1996,7 @@ export default function App() {
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       class="ytx-recent-thumb"
+                      classList={{ "is-mono": state.coverStyle === "mono" }}
                       onError={(e) => {
                         e.currentTarget.src = "/ytsongx-logo.jpg";
                       }}
@@ -2177,6 +2187,51 @@ export default function App() {
           </div>
         )}
       </Show>
+
+      {/* Sleek Collapsible YouTube & Podcast Player Dock (always mounted so iframe never resets) */}
+      <aside
+        class="ytx-yt-dock"
+        classList={{
+          "is-visible": state.ytVisible,
+          "is-minimized": ytMinimized(),
+        }}
+        aria-label="YouTube audio player"
+      >
+        <div class="ytx-yt-dock-bar">
+          <span class="ytx-yt-dock-label">
+            <span class="ytx-yt-dot" aria-hidden="true" />
+            <span class="truncate">
+              {state.current?.title || "YouTube Audio"}
+            </span>
+          </span>
+          <div class="ytx-yt-dock-btns">
+            <button
+              type="button"
+              class="ytx-yt-ctrl"
+              aria-label={ytMinimized() ? "Show player" : "Minimize player"}
+              title={ytMinimized() ? "Show player" : "Minimize"}
+              onClick={() => setYtMinimized((m) => !m)}
+            >
+              {ytMinimized() ? "▢" : "—"}
+            </button>
+            <button
+              type="button"
+              class="ytx-yt-ctrl"
+              aria-label="Close YouTube player"
+              title="Close"
+              onClick={() => {
+                setYtMinimized(false);
+                stopYtPlayback();
+              }}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+        <div class="ytx-yt-player-wrap">
+          <div id="ytx-yt-player-slot" class="ytx-yt-player-slot" />
+        </div>
+      </aside>
 
       {/* Toast */}
       <Show when={state.toast}>

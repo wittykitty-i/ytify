@@ -28,6 +28,7 @@ interface CachedAudioInfo {
 }
 
 const audioUrlCache = new Map<string, CachedAudioInfo | { error: string; ts: number }>();
+let botBlockedUntil = 0;
 
 function isAllowedUpstreamAudioUrl(raw: string): boolean {
   try {
@@ -39,18 +40,29 @@ function isAllowedUpstreamAudioUrl(raw: string): boolean {
 }
 
 async function resolveAudioInfo(id: string): Promise<CachedAudioInfo | null> {
+  if (Date.now() < botBlockedUntil) {
+    return null;
+  }
+
   const cached = audioUrlCache.get(id);
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
     return "url" in cached ? cached : null;
   }
 
   const yt = await getClient();
-  const clients: Array<"IOS" | "ANDROID" | "MWEB" | "WEB"> = ["IOS", "ANDROID"];
+  const clients: Array<"IOS" | "ANDROID"> = ["IOS", "ANDROID"];
 
   for (const client of clients) {
     try {
       const info = await yt.getBasicInfo(id, { client });
-      if (info.playability_status?.status !== "OK") continue;
+      const status = info.playability_status?.status;
+      if (status === "LOGIN_REQUIRED") {
+        // Cloud datacenter IP flagged by YouTube; skip server retries for 5 min
+        // so clients switch straight to the browser YouTube audio engine in <1ms.
+        botBlockedUntil = Date.now() + 5 * 60 * 1000;
+        return null;
+      }
+      if (status !== "OK") continue;
 
       const audioFormats = (info.streaming_data?.adaptive_formats || [])
         .filter(

@@ -72,6 +72,16 @@ export default async function getSaavn(params: {
   if (!cleanTitle) return null;
 
   const targetSec = parseDurationSec(params.duration);
+  // Never match podcasts or long conversations against music tracks.
+  if (
+    targetSec >= 600 ||
+    /\b(podcast|full episode|unfiltered|interview|ep\s?\d+|episode\s?\d+)\b/i.test(
+      params.title || "",
+    )
+  ) {
+    return null;
+  }
+
   const bitrate = resolveBitrate(params.quality);
   const cacheKey = `${cleanTitle}|${cleanArtist}|${targetSec}|${bitrate}`;
   const cached = streamCache.get(cacheKey);
@@ -124,7 +134,7 @@ export default async function getSaavn(params: {
         : itemTitle.includes(cleanTitle) || cleanTitle.includes(itemTitle)
           ? 0.85
           : tokenOverlap(cleanTitle, itemTitle);
-    if (titleScore < 0.5) continue;
+    if (titleScore < 0.55) continue;
 
     const artistScore = cleanArtist
       ? Math.max(
@@ -136,7 +146,7 @@ export default async function getSaavn(params: {
         )
       : 0.4;
 
-    if (cleanArtist && artistScore < 0.4) continue;
+    if (cleanArtist && artistScore < 0.35) continue;
 
     let durScore = 0.5;
     if (targetSec > 0 && itemDur > 0) {
@@ -154,7 +164,7 @@ export default async function getSaavn(params: {
     }
   }
 
-  if (!best || bestScore < 0.52) {
+  if (!best || bestScore < 0.6) {
     streamCache.set(cacheKey, { value: null, ts: Date.now() });
     return null;
   }
