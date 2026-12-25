@@ -62,86 +62,121 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
 const BASE_ORIGIN = "https://ytsongx.vercel.app";
 
-const VIEW_SEO: Record<AppView, { path: string; title: string; description: string }> = {
+const INDEX_ROBOTS =
+  "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+const NOINDEX_ROBOTS = "noindex, follow";
+
+const VIEW_SEO: Record<
+  AppView,
+  { path: string; title: string; description: string; ogDesc: string; robots: string }
+> = {
   home: {
     path: "/",
     title: "YTSongX — Pure Audio. Every Beat of India.",
     description:
       "Stream Trending, Hindi, Kannada, Telugu, Tamil, Punjabi & Malayalam songs, official music labels, and Indian podcasts on YTSongX. No account needed.",
+    ogDesc: "Stream Indian music, 12 official labels & podcasts free. No account needed.",
+    robots: INDEX_ROBOTS,
   },
   podcasts: {
     path: "/podcasts",
     title: "Indian Podcasts — YTSongX",
     description:
       "Listen to popular Indian YouTube Podcasts across 16 niches and Audio Shows in Hindi, Kannada, Telugu, Tamil, Finance, Tech, Comedy, and Stories.",
+    ogDesc: "Listen to top Indian YouTube Podcasts & Audio Shows free. No account needed.",
+    robots: INDEX_ROBOTS,
   },
   search: {
     path: "/search",
     title: "Search Music & Podcasts — YTSongX",
     description:
       "Search Indian songs, albums, artists, official music channels, and full-length podcasts instantly on YTSongX.",
+    ogDesc: "Search Indian songs, official labels & podcasts instantly on YTSongX.",
+    robots: NOINDEX_ROBOTS,
   },
   library: {
     path: "/library",
     title: "Your Library & Playlists — YTSongX",
     description:
       "Manage your local playlists and import YouTube or YouTube Music playlists directly inside your browser with zero accounts.",
+    ogDesc: "Manage local playlists & import YouTube playlists inside your browser.",
+    robots: NOINDEX_ROBOTS,
   },
   favorites: {
     path: "/favorites",
     title: "Favorites — YTSongX",
     description:
       "Your saved favorite Indian songs and podcast episodes stored privately in your browser on YTSongX.",
+    ogDesc: "Your saved favorite songs & podcasts stored privately in your browser.",
+    robots: NOINDEX_ROBOTS,
   },
   history: {
     path: "/history",
     title: "Listening History — YTSongX",
     description: "Recently played songs and podcast episodes stored locally on your device.",
+    ogDesc: "Recently played songs & podcast episodes stored locally on your device.",
+    robots: NOINDEX_ROBOTS,
   },
   settings: {
     path: "/settings",
     title: "Settings — YTSongX",
     description: "Customize audio quality, artwork color style, and playback settings on YTSongX.",
+    ogDesc: "Customize audio quality, artwork style & playback settings on YTSongX.",
+    robots: NOINDEX_ROBOTS,
   },
   queue: {
     path: "/queue",
     title: "Up Next Queue — YTSongX",
     description: "View and manage your current YTSongX playback queue.",
+    ogDesc: "View and manage your current YTSongX playback queue.",
+    robots: NOINDEX_ROBOTS,
   },
   about: {
     path: "/about",
     title: "About YTSongX — Pure Audio. Every Beat of India.",
     description:
       "Learn about YTSongX, an independent, privacy-first web audio player created by Kaushik Bangera for Indian music and podcasts.",
+    ogDesc: "About YTSongX, a privacy-first Indian music & podcast web player.",
+    robots: INDEX_ROBOTS,
   },
   privacy: {
     path: "/privacy",
     title: "Privacy Policy — YTSongX",
     description:
       "Read YTSongX's privacy-first policy. No accounts, no tracking, and browser-only storage for your library and preferences.",
+    ogDesc: "Zero accounts, zero tracking & browser-only storage on YTSongX.",
+    robots: INDEX_ROBOTS,
   },
   terms: {
     path: "/terms",
     title: "Terms & Conditions — YTSongX",
     description: "Terms and conditions for using YTSongX, an independent web audio player.",
+    ogDesc: "Terms and conditions for using the YTSongX web audio player.",
+    robots: INDEX_ROBOTS,
   },
   disclaimer: {
     path: "/disclaimer",
     title: "Disclaimer — YTSongX",
     description:
       "YTSongX does not host or own copyrighted media. Streams are retrieved from publicly accessible sources.",
+    ogDesc: "Legal & streaming disclaimer for the independent YTSongX web player.",
+    robots: INDEX_ROBOTS,
   },
   contact: {
     path: "/contact",
     title: "Contact — YTSongX",
     description:
       "Get in touch with YTSongX creator Kaushik Bangera for feedback, bug reports, or rights-holder inquiries.",
+    ogDesc: "Contact YTSongX creator Kaushik Bangera for support or inquiries.",
+    robots: INDEX_ROBOTS,
   },
   sitemap: {
     path: "/sitemap",
     title: "Sitemap — YTSongX",
     description:
       "Browse the complete YTSongX HTML sitemap, regional Indian music feeds, podcast categories, and XML sitemap files.",
+    ogDesc: "Complete directory of YTSongX pages, feeds, podcasts & XML sitemaps.",
+    robots: INDEX_ROBOTS,
   },
 };
 
@@ -707,11 +742,23 @@ export default function App() {
     const meta = VIEW_SEO[v];
     if (!meta || typeof document === "undefined") return;
 
-    document.title = meta.title;
-    const descEl = document.querySelector('meta[name="description"]');
-    if (descEl) descEl.setAttribute("content", meta.description);
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute("content", content);
+    };
 
     const canonicalUrl = `${BASE_ORIGIN}${meta.path}`;
+    document.title = meta.title;
+    setMeta('meta[name="description"]', meta.description);
+    setMeta('meta[name="robots"]', meta.robots);
+    setMeta('meta[name="googlebot"]', meta.robots);
+    setMeta('meta[property="og:title"]', meta.title);
+    setMeta('meta[property="og:description"]', meta.ogDesc);
+    setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', meta.title);
+    setMeta('meta[name="twitter:description"]', meta.ogDesc);
+    setMeta('meta[name="twitter:url"]', canonicalUrl);
+
     const canonicalEl = document.querySelector('link[rel="canonical"]');
     if (canonicalEl) canonicalEl.setAttribute("href", canonicalUrl);
 

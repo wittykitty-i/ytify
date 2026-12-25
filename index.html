@@ -2,53 +2,76 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
 
+    <!-- Primary SEO (placed early in <head> for WhatsApp, Slack, LinkedIn, X & search bots) -->
+    <title>YTSongX — Pure Audio. Every Beat of India.</title>
     <meta
       name="description"
       content="Stream Trending, Hindi, Kannada, Telugu, Tamil, Punjabi &amp; Malayalam songs, official music labels, and Indian podcasts on YTSongX. No account needed."
     />
-    <meta name="author" content="Kaushik Bangera" />
     <meta
       name="robots"
       content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
     <meta name="googlebot" content="index, follow" />
+    <link rel="canonical" href="https://ytsongx.vercel.app/" />
+
+    <!-- Open Graph / WhatsApp / Facebook / LinkedIn / Slack -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:site_name" content="YTSongX" />
+    <meta property="og:url" content="https://ytsongx.vercel.app/" />
+    <meta property="og:title" content="YTSongX — Pure Audio. Every Beat of India." />
+    <meta
+      property="og:description"
+      content="Stream Indian music, 12 official labels &amp; podcasts free. No account needed."
+    />
+    <meta property="og:image" content="https://ytsongx.vercel.app/og-image.jpg" />
+    <meta
+      property="og:image:secure_url"
+      content="https://ytsongx.vercel.app/og-image.jpg"
+    />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="YTSongX — Pure Audio. Every Beat of India. Indian music, official channels, and podcasts."
+    />
+
+    <!-- X / Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:domain" content="ytsongx.vercel.app" />
+    <meta name="twitter:url" content="https://ytsongx.vercel.app/" />
+    <meta name="twitter:title" content="YTSongX — Pure Audio. Every Beat of India." />
+    <meta
+      name="twitter:description"
+      content="Stream Indian music, 12 official labels &amp; podcasts free. No account needed."
+    />
+    <meta name="twitter:image" content="https://ytsongx.vercel.app/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="YTSongX — Pure Audio. Every Beat of India."
+    />
+
+    <!-- Additional SEO & App Metadata -->
+    <meta name="author" content="Kaushik Bangera" />
     <meta name="application-name" content="YTSongX" />
     <meta name="apple-mobile-web-app-title" content="YTSongX" />
-    <meta name="msapplication-TileColor" content="#f2f1f8" />
-    <meta name="msapplication-config" content="/browserconfig.xml" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    />
     <meta name="theme-color" content="#f2f1f8" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="msapplication-TileColor" content="#f2f1f8" />
+    <meta name="msapplication-config" content="/browserconfig.xml" />
     <meta
       name="keywords"
       content="YTSongX, Indian music player, Hindi songs, Kannada songs, Telugu songs, Tamil songs, Punjabi songs, Malayalam songs, Indian podcasts, YouTube podcasts India, audio only streaming, trending India, T-Series, Sony Music India, Saregama Music, Zee Music Company, YRF"
     />
 
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="en_IN" />
-    <meta property="og:title" content="YTSongX — Pure Audio. Every Beat of India." />
-    <meta property="og:url" content="https://ytsongx.vercel.app/" />
-    <meta property="og:site_name" content="YTSongX" />
-    <meta
-      property="og:description"
-      content="Stream Trending, Hindi, Kannada, Telugu, Tamil, Punjabi &amp; Malayalam songs, official music labels, and Indian podcasts on YTSongX. No account needed."
-    />
-    <meta property="og:image" content="https://ytsongx.vercel.app/ytsongx-logo.jpg" />
-    <meta property="og:image:alt" content="YTSongX — Pure Audio. Every Beat of India." />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="YTSongX — Pure Audio. Every Beat of India." />
-    <meta
-      name="twitter:description"
-      content="Stream Trending, Hindi, Kannada, Telugu, Tamil, Punjabi &amp; Malayalam songs, official music labels, and Indian podcasts on YTSongX. No account needed."
-    />
-    <meta name="twitter:image" content="https://ytsongx.vercel.app/ytsongx-logo.jpg" />
-    <meta name="twitter:image:alt" content="YTSongX — Pure Audio. Every Beat of India." />
-
-    <link rel="canonical" href="https://ytsongx.vercel.app/" />
+    <!-- Discovery Links -->
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
     <link rel="author" type="text/plain" href="/humans.txt" />
     <link
@@ -58,11 +81,13 @@
       href="/opensearch.xml"
     />
 
+    <!-- Icons -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/logo192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -70,16 +95,35 @@
       rel="stylesheet"
     />
 
+    <!-- Structured Data (Schema.org JSON-LD) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
+            "@type": "Organization",
+            "name": "YTSongX",
+            "url": "https://ytsongx.vercel.app/",
+            "logo": "https://ytsongx.vercel.app/logo512.png",
+            "image": "https://ytsongx.vercel.app/og-image.jpg",
+            "founder": {
+              "@type": "Person",
+              "name": "Kaushik Bangera",
+              "email": "mailto:Kaushik.bangera@myyahoo.com"
+            },
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "email": "Kaushik.bangera@myyahoo.com",
+              "contactType": "customer support",
+              "availableLanguage": ["en", "hi", "kn", "te", "ta"]
+            }
+          },
+          {
             "@type": "WebApplication",
             "name": "YTSongX",
             "alternateName": "YTSongX — Pure Audio. Every Beat of India.",
             "url": "https://ytsongx.vercel.app/",
-            "image": "https://ytsongx.vercel.app/ytsongx-logo.jpg",
+            "image": "https://ytsongx.vercel.app/og-image.jpg",
             "applicationCategory": "MultimediaApplication",
             "operatingSystem": "All",
             "inLanguage": ["en", "hi", "kn", "te", "ta", "pa", "ml"],
@@ -111,19 +155,104 @@
             "inLanguage": "en-IN",
             "potentialAction": {
               "@type": "SearchAction",
-              "target": "https://ytsongx.vercel.app/?q={search_term_string}",
+              "target": "https://ytsongx.vercel.app/search?q={search_term_string}",
               "query-input": "required name=search_term_string"
             }
+          },
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "https://ytsongx.vercel.app/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Podcasts",
+                "item": "https://ytsongx.vercel.app/podcasts"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
+                "name": "About",
+                "item": "https://ytsongx.vercel.app/about"
+              },
+              {
+                "@type": "ListItem",
+                "position": 4,
+                "name": "Sitemap",
+                "item": "https://ytsongx.vercel.app/sitemap"
+              }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is YTSongX free and does it require an account?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. YTSongX is completely free and requires no sign-up or login. All favorites, playlists, history, and preferences stay locally inside your browser."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which Indian music languages are supported on YTSongX?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "YTSongX supports Trending India, Top 50, Hindi, Kannada, Telugu, Tamil, Punjabi, and Malayalam songs plus 12 official Indian music channels including T-Series, Sony Music India, Saregama Music, Zee Music Company, and YRF."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I listen to Indian podcasts on YTSongX?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Switch between YouTube Podcasts across 16 niches (All, Finance, Spiritual, Generational, Tech, Comedy, Stories, Motivation, Health, History, News, Sports, Hindi, Kannada, Telugu, Tamil) and Apple Podcasts India Audio Shows."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I import YouTube or YouTube Music playlists?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Open the Library section and paste any public YouTube or YouTube Music playlist link to save and play it directly inside your browser."
+                }
+              }
+            ]
           }
         ]
       }
     </script>
-
-    <title>YTSongX — Pure Audio. Every Beat of India.</title>
   </head>
 
   <body>
-    <noscript>You need to enable JavaScript to run YTSongX.</noscript>
+    <noscript>
+      <main style="max-width:720px;margin:48px auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#14141f;line-height:1.6;">
+        <h1>YTSongX — Pure Audio. Every Beat of India.</h1>
+        <p>
+          Stream Trending, Hindi, Kannada, Telugu, Tamil, Punjabi &amp; Malayalam
+          songs, 12 official Indian music channels, and full-length Indian
+          podcasts without creating an account. All library data remains locally
+          in your browser.
+        </p>
+        <p>Please enable JavaScript to play audio streams.</p>
+        <nav aria-label="YTSongX pages">
+          <a href="/">Home</a> ·
+          <a href="/podcasts">Podcasts</a> ·
+          <a href="/about">About</a> ·
+          <a href="/privacy">Privacy Policy</a> ·
+          <a href="/terms">Terms &amp; Conditions</a> ·
+          <a href="/disclaimer">Disclaimer</a> ·
+          <a href="/contact">Contact</a> ·
+          <a href="/sitemap">Sitemap</a>
+        </nav>
+      </main>
+    </noscript>
     <div id="root"></div>
     <script src="/src/index.tsx" type="module"></script>
   </body>

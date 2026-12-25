@@ -5,6 +5,10 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /sw.js
+Disallow: /search
+Disallow: /queue
+Disallow: /history
+Disallow: /settings
 
 Host: https://ytsongx.vercel.app
 Sitemap: https://ytsongx.vercel.app/sitemap.xml

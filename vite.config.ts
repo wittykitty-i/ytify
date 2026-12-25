@@ -89,6 +89,7 @@ export default defineConfig(({ command }) => ({
         "apple-touch-icon.png",
         "logo192.png",
         "logo512.png",
+        "og-image.jpg",
         "ytsongx-logo.jpg",
         "ytify_banner.webp",
         "robots.txt",
