@@ -1,37 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#27223d"/>
-      <stop offset="52%" stop-color="#151324"/>
-      <stop offset="100%" stop-color="#0d0c16"/>
+    <clipPath id="c">
+      <rect x="2" y="2" width="60" height="60" rx="16.5"/>
+    </clipPath>
+    <linearGradient id="bg" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#221e35"/>
+      <stop offset="48%" stop-color="#12111d"/>
+      <stop offset="100%" stop-color="#090810"/>
     </linearGradient>
-    <linearGradient id="ribbon" x1="12" y1="48" x2="52" y2="12" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ff3b5c"/>
-      <stop offset="52%" stop-color="#ff6e61"/>
-      <stop offset="100%" stop-color="#a855f7"/>
+    <linearGradient id="rim" x1="2" y1="2" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.42)"/>
+      <stop offset="35%" stop-color="rgba(255,59,92,0.5)"/>
+      <stop offset="70%" stop-color="rgba(255,110,97,0.28)"/>
+      <stop offset="100%" stop-color="rgba(168,85,247,0.58)"/>
     </linearGradient>
-    <linearGradient id="rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
-      <stop offset="48%" stop-color="rgba(255,59,92,0.45)"/>
-      <stop offset="100%" stop-color="rgba(168,85,247,0.5)"/>
+    <linearGradient id="wave" x1="16" y1="48" x2="48" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff3358"/>
+      <stop offset="46%" stop-color="#ff6b6b"/>
+      <stop offset="78%" stop-color="#d946ef"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
     </linearGradient>
-    <linearGradient id="gloss" x1="32" y1="3" x2="32" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
-      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="32" cy="34" r="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="rgba(255,59,92,0.28)"/>
-      <stop offset="60%" stop-color="rgba(168,85,247,0.1)"/>
-      <stop offset="100%" stop-color="rgba(168,85,247,0)"/>
+    <radialGradient id="cb" cx="14" cy="52" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(255,59,92,0.34)"/>
+      <stop offset="100%" stop-color="rgba(255,59,92,0)"/>
+    </radialGradient>
+    <radialGradient id="vb" cx="52" cy="12" r="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="rgba(139,92,246,0.36)"/>
+      <stop offset="100%" stop-color="rgba(139,92,246,0)"/>
     </radialGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.5"/>
-  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#glow)"/>
-  <path d="M 18 3.5 H 46 C 53.7 3.5 60 9.8 60 17.5 V 21.5 C 44 26.8 20 26.8 4 21.5 V 17.5 C 4 9.8 10.3 3.5 18 3.5 Z" fill="url(#gloss)"/>
-  <path d="M 12.5 31.5 C 10.6 28.8 10.6 25.2 12.5 22.5" stroke="rgba(255,110,97,0.55)" stroke-width="1.9" stroke-linecap="round"/>
-  <path d="M 51.5 31.5 C 53.4 28.8 53.4 25.2 51.5 22.5" stroke="rgba(168,85,247,0.58)" stroke-width="1.9" stroke-linecap="round"/>
-  <path d="M 26 42.5 C 26 51.5, 13.5 52.5, 13.5 44.5 C 13.5 38, 21.5 37.5, 26 42.5 L 26 23 C 26 11, 44.5 11, 44.5 23.5 C 44.5 33, 34.8 34.5, 32.8 26.2" stroke="url(#ribbon)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="32.8" cy="25" r="4.3" fill="#ffffff"/>
-  <circle cx="17.5" cy="24.5" r="2.7" fill="#ff6e61"/>
-  <circle cx="49.2" cy="27" r="2.5" fill="#c084fc"/>
+  <rect x="2" y="2" width="60" height="60" rx="16.5" fill="url(#bg)"/>
+  <g clip-path="url(#c)">
+    <rect x="2" y="2" width="60" height="60" fill="url(#cb)"/>
+    <rect x="2" y="2" width="60" height="60" fill="url(#vb)"/>
+    <path d="M 18 3 H 46 C 54.3 3 61 9.7 61 18 V 19 C 45 24 19 24 3 19 V 18 C 3 9.7 9.7 3 18 3 Z" fill="rgba(255,255,255,0.065)"/>
+  </g>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.75" stroke="url(#rim)" stroke-width="1.35"/>
+  <rect x="16.5" y="26" width="4.2" height="12" rx="2.1" fill="url(#wave)"/>
+  <rect x="23.25" y="19.5" width="4.2" height="25" rx="2.1" fill="url(#wave)"/>
+  <rect x="30" y="14" width="4.2" height="36" rx="2.1" fill="url(#wave)"/>
+  <rect x="36.75" y="21" width="4.2" height="22" rx="2.1" fill="url(#wave)"/>
+  <rect x="43.5" y="25" width="4.2" height="14" rx="2.1" fill="url(#wave)"/>
+  <circle cx="32.1" cy="32" r="1.35" fill="rgba(255,255,255,0.88)"/>
 </svg>

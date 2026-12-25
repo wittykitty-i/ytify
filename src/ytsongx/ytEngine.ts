@@ -1,7 +1,7 @@
 // Reliable browser-side YouTube & YouTube Music audio engine for YTSongX.
 // Mounts a visible, sleek, collapsible 16:9 YouTube player inside #ytx-yt-player-slot
-// with proper autoplay permissions so Chrome, Safari, Edge, and mobile browsers
-// play every YouTube podcast, YouTube Music song, and official label track cleanly.
+// with proper autoplay permissions, player-state polling, stall recovery, and
+// exact error reporting so podcasts and YouTube tracks never hang forever.
 
 interface YTPlayerInstance {
   loadVideoById(id: string, startSeconds?: number): void;
@@ -9,6 +9,7 @@ interface YTPlayerInstance {
   playVideo(): void;
   pauseVideo(): void;
   stopVideo(): void;
+  destroy?: () => void;
   seekTo(seconds: number, allowSeekAhead?: boolean): void;
   setVolume(volume: number): void;
   mute(): void;
@@ -25,6 +26,7 @@ export interface YtEngineCallbacks {
   onState: (state: "playing" | "paused" | "buffering" | "ended") => void;
   onProgress: (currentTime: number, duration: number) => void;
   onError: (code: number) => void;
+  onStalled?: () => void;
   onVisibility?: (visible: boolean) => void;
 }
 
@@ -36,11 +38,16 @@ let apiLoadPromise: Promise<void> | null = null;
 let engineActive = false;
 let currentVideoId = "";
 let tickTimer: number | null = null;
+let retryTimer: number | null = null;
+let stallTimer: number | null = null;
 let desiredVolume = 0.9;
 let desiredMuted = false;
 let desiredRate = 1;
 let callbacks: YtEngineCallbacks | null = null;
 let directIframeFallback = false;
+let lastObservedTime = -1;
+let hasStartedPlaying = false;
+let lastReportedState: "playing" | "paused" | "buffering" | "ended" | "" = "";
 
 export function setYtEngineCallbacks(cb: YtEngineCallbacks) {
   callbacks = cb;
@@ -50,29 +57,93 @@ export function isYtEngineActive(): boolean {
   return engineActive;
 }
 
-function clearTick() {
+function clearTimers() {
   if (tickTimer !== null) {
     clearInterval(tickTimer);
     tickTimer = null;
   }
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+  if (stallTimer !== null) {
+    clearTimeout(stallTimer);
+    stallTimer = null;
+  }
+}
+
+function clearStallTimers() {
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+  if (stallTimer !== null) {
+    clearTimeout(stallTimer);
+    stallTimer = null;
+  }
+}
+
+function reportState(next: "playing" | "paused" | "buffering" | "ended") {
+  if (next === "playing") {
+    hasStartedPlaying = true;
+    clearStallTimers();
+  }
+  if (lastReportedState === next) return;
+  lastReportedState = next;
+  callbacks?.onState(next);
+}
+
+function armStartupWatchdog(videoId: string) {
+  clearStallTimers();
+  // First gentle retry at 4.5s if still stuck unstarted/buffering at 0:00.
+  retryTimer = window.setTimeout(() => {
+    if (!engineActive || currentVideoId !== videoId || hasStartedPlaying) return;
+    if (directIframeFallback) return;
+    try {
+      ytPlayer?.playVideo();
+    } catch {
+      // Ignore transient player state errors.
+    }
+  }, 4500);
+
+  // Stop infinite spinner at 10s and let user retry or click directly inside the dock.
+  stallTimer = window.setTimeout(() => {
+    if (!engineActive || currentVideoId !== videoId || hasStartedPlaying) return;
+    if (directIframeFallback) return;
+    callbacks?.onStalled?.();
+  }, 10000);
 }
 
 function startTick() {
-  clearTick();
+  if (tickTimer !== null) clearInterval(tickTimer);
   tickTimer = window.setInterval(() => {
     if (!engineActive || !ytPlayer || directIframeFallback) return;
     try {
       const t = ytPlayer.getCurrentTime() || 0;
       const d = ytPlayer.getDuration() || 0;
       callbacks?.onProgress(t, Number.isFinite(d) && d > 0 ? Math.floor(d) : 0);
+
+      // Sync state via polling as a safeguard in case a postMessage event was
+      // missed or delayed inside a cross-origin preview iframe.
+      const ps = ytPlayer.getPlayerState?.();
+      if (ps === 1 || (lastObservedTime >= 0 && t > lastObservedTime + 0.08)) {
+        if (lastReportedState !== "playing") {
+          applyAudioPrefs(ytPlayer);
+          reportState("playing");
+        }
+      } else if (ps === 2) {
+        reportState("paused");
+      } else if (ps === 0) {
+        reportState("ended");
+      }
+      lastObservedTime = t;
     } catch {
       // Ignore transient iframe timing errors.
     }
-  }, 250);
+  }, 300);
 }
 
 function getSlotElement(): HTMLElement {
-  // Prefer the visible frosted mini-player slot rendered by App.tsx.
   const slot = document.getElementById("ytx-yt-player-slot");
   if (slot) return slot;
 
@@ -83,8 +154,8 @@ function getSlotElement(): HTMLElement {
     fallback.style.position = "fixed";
     fallback.style.right = "16px";
     fallback.style.bottom = "88px";
-    fallback.style.width = "288px";
-    fallback.style.height = "162px";
+    fallback.style.width = "296px";
+    fallback.style.height = "166px";
     fallback.style.borderRadius = "14px";
     fallback.style.overflow = "hidden";
     fallback.style.boxShadow = "0 16px 40px rgba(16,16,32,0.22)";
@@ -162,18 +233,38 @@ function applyAudioPrefs(p: YTPlayerInstance) {
   }
 }
 
-function mountDirectIframeFallback(videoId: string): boolean {
+function mountDirectIframeFallback(videoId: string, nocookie = false): boolean {
+  clearStallTimers();
+  const host = nocookie
+    ? "https://www.youtube-nocookie.com"
+    : "https://www.youtube.com";
   const slot = getSlotElement();
   slot.innerHTML = "";
   const iframe = document.createElement("iframe");
-  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`;
+  iframe.src = `${host}/embed/${encodeURIComponent(videoId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&cc_load_policy=0`;
   iframe.title = "YouTube Audio Player";
   patchIframeAttributes(iframe);
   slot.appendChild(iframe);
   directIframeFallback = true;
   callbacks?.onVisibility?.(true);
-  callbacks?.onState("playing");
+  // Direct iframe cannot report exact state without JS API; stop spinner so the
+  // user can interact smoothly with the embedded YouTube controls.
+  reportState("paused");
   return true;
+}
+
+function destroyPlayerInstance() {
+  clearTimers();
+  try {
+    ytPlayer?.destroy?.();
+  } catch {
+    // Ignore.
+  }
+  ytPlayer = null;
+  readyPromise = null;
+  directIframeFallback = false;
+  const slot = document.getElementById("ytx-yt-player-slot");
+  if (slot) slot.innerHTML = "";
 }
 
 function ensurePlayer(
@@ -183,7 +274,7 @@ function ensurePlayer(
     return readyPromise.then((player) => ({ player, created: false }));
   }
 
-  let didCreate = true;
+  const didCreate = true;
   readyPromise = preloadYtApi()
     .then(
       () =>
@@ -201,6 +292,7 @@ function ensurePlayer(
           const YTGlobal = (window as any).YT;
           const vars: Record<string, string | number> = {
             autoplay: 1,
+            cc_load_policy: 0,
             controls: 1,
             disablekb: 0,
             enablejsapi: 1,
@@ -225,38 +317,45 @@ function ensurePlayer(
                 ytPlayer = e.target;
                 directIframeFallback = false;
                 patchIframeAttributes(e.target.getIframe?.());
-                applyAudioPrefs(e.target);
+                // Only force mute on init if user muted; avoid unnecessary
+                // unMute() before playback starts (triggers stall in Chrome).
+                if (desiredMuted || desiredVolume <= 0) {
+                  try {
+                    e.target.mute();
+                  } catch {
+                    // Ignore.
+                  }
+                }
                 resolve(e.target);
               },
               onStateChange: (e: { data: number }) => {
                 if (!engineActive) return;
-                // -1=unstarted, 0=ended, 1=playing, 2=paused, 3=buffering
+                // -1=unstarted, 0=ended, 1=playing, 2=paused, 3=buffering, 5=cued
                 if (e.data === 1) {
-                  startTick();
+                  if (ytPlayer) applyAudioPrefs(ytPlayer);
                   const d = ytPlayer?.getDuration() || 0;
                   const t = ytPlayer?.getCurrentTime() || 0;
                   if (Number.isFinite(d) && d > 0) {
                     callbacks?.onProgress(t, Math.floor(d));
                   }
-                  callbacks?.onState("playing");
-                } else if (e.data === 2) {
-                  callbacks?.onState("paused");
+                  reportState("playing");
+                } else if (e.data === 2 || e.data === 5) {
+                  reportState("paused");
                 } else if (e.data === 3) {
-                  callbacks?.onState("buffering");
+                  reportState("buffering");
                 } else if (e.data === 0) {
-                  clearTick();
-                  callbacks?.onState("ended");
+                  clearTimers();
+                  reportState("ended");
                 }
               },
               onError: (e: { data: number }) => {
                 if (!engineActive) return;
-                clearTick();
+                clearTimers();
                 callbacks?.onError(Number(e?.data) || 0);
               },
             },
           });
 
-          // Patch allow attribute immediately so the initial autoplay isn't blocked.
           const createdIframe = slot.querySelector("iframe");
           patchIframeAttributes(createdIframe);
         }),
@@ -280,34 +379,68 @@ export async function startYtEngine(
   desiredRate = opts.rate;
   engineActive = true;
   currentVideoId = videoId;
+  hasStartedPlaying = false;
+  lastObservedTime = -1;
+  lastReportedState = "";
   callbacks?.onVisibility?.(true);
+
+  if (directIframeFallback) {
+    return mountDirectIframeFallback(videoId, true);
+  }
+
+  armStartupWatchdog(videoId);
+  startTick();
 
   try {
     const { player, created } = await ensurePlayer(videoId);
     if (!engineActive || currentVideoId !== videoId) return false;
     patchIframeAttributes(player.getIframe?.());
-    applyAudioPrefs(player);
 
-    // If this player was just constructed with `videoId`, don't double-call
-    // loadVideoById (which cancels the initial stream buffer in Chrome).
     if (!created) {
       player.loadVideoById(videoId, 0);
+    }
+    try {
+      player.setPlaybackRate(desiredRate);
+    } catch {
+      // Ignore.
     }
     player.playVideo();
     return true;
   } catch {
-    // If YouTube IFrame JS API failed to load on a restricted network, fall back
-    // directly to a clean standard YouTube embed iframe so playback still works.
     if (!engineActive || currentVideoId !== videoId) return false;
-    return mountDirectIframeFallback(videoId);
+    return mountDirectIframeFallback(videoId, true);
   }
+}
+
+export async function reloadYtEngine(
+  videoId: string,
+  opts: { volume: number; muted: boolean; rate: number },
+): Promise<boolean> {
+  if (!YT_ID_RE.test(videoId)) return false;
+  destroyPlayerInstance();
+  engineActive = true;
+  currentVideoId = videoId;
+  desiredVolume = opts.volume;
+  desiredMuted = opts.muted;
+  desiredRate = opts.rate;
+  hasStartedPlaying = false;
+  lastObservedTime = -1;
+  lastReportedState = "";
+  callbacks?.onVisibility?.(true);
+
+  // Alternate cleanly to youtube-nocookie direct embed on manual reload if user
+  // hits a stubborn buffering stall.
+  return mountDirectIframeFallback(videoId, true);
 }
 
 export function stopYtEngine() {
   if (!engineActive && !ytPlayer && !directIframeFallback) return;
   engineActive = false;
   currentVideoId = "";
-  clearTick();
+  hasStartedPlaying = false;
+  lastObservedTime = -1;
+  lastReportedState = "";
+  clearTimers();
   callbacks?.onVisibility?.(false);
   if (directIframeFallback) {
     directIframeFallback = false;
@@ -316,7 +449,9 @@ export function stopYtEngine() {
     return;
   }
   try {
-    ytPlayer?.stopVideo();
+    // Use pauseVideo() instead of stopVideo() so subsequent loadVideoById()
+    // calls do not hang in a cued/spinner state in Chrome.
+    ytPlayer?.pauseVideo();
   } catch {
     // Ignore.
   }

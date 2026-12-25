@@ -6,7 +6,7 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "test": "bun test scripts/",
     "validate": "bun lint ; bun check ; bun fmt ; knip --ignore 'netlify'",
-    "build": "node scripts/generate-icons.ts && tsc && vite build"
+    "build": "node scripts/bump-version.mjs && node scripts/generate-icons.ts && tsc && vite build"
   },
   "knip": {
     "ignore": [

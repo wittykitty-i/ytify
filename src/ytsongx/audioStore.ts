@@ -26,6 +26,7 @@ import {
 import {
   isYtEngineActive,
   preloadYtApi,
+  reloadYtEngine,
   setYtEngineCallbacks,
   startYtEngine,
   stopYtEngine,
@@ -87,6 +88,18 @@ export const [state, setState] = createStore<PlayerState>({
 export function stopYtPlayback() {
   stopYtEngine();
   setState({ ytVisible: false, isPlaying: false, isLoading: false });
+}
+
+export function reloadYtPlayback() {
+  const song = state.current;
+  if (!song || song.source !== "youtube") return;
+  setState({ isLoading: false, isPlaying: false, error: "" });
+  void reloadYtEngine(song.rawId, {
+    volume: state.volume,
+    muted: state.muted,
+    rate: state.playbackRate,
+  });
+  showToast("Reloaded YouTube player");
 }
 
 const audio = new Audio();
@@ -884,7 +897,7 @@ setYtEngineCallbacks({
       }
       updatePositionState();
     } else if (st === "paused") {
-      setState("isPlaying", false);
+      setState({ isPlaying: false, isLoading: false });
       if ("mediaSession" in navigator) {
         navigator.mediaSession.playbackState = "paused";
       }
@@ -899,6 +912,10 @@ setYtEngineCallbacks({
       playNext();
     }
   },
+  onStalled: () => {
+    setState({ isLoading: false, isPlaying: false });
+    showToast("YouTube is still loading — tap play in the mini-player or hit ↻.");
+  },
   onProgress: (t, d) => {
     setState("currentTime", t);
     if (d > 0 && state.duration !== d) {
@@ -909,10 +926,20 @@ setYtEngineCallbacks({
   onVisibility: (visible) => {
     setState("ytVisible", visible);
   },
-  onError: () => {
+  onError: (code) => {
     const song = state.current;
     const sessionId = playSessionId;
     if (!song) return;
+    const reason =
+      code === 101 || code === 150
+        ? "Owner disabled embedding on YouTube. Use ↗ to watch on YouTube."
+        : code === 100
+          ? "This YouTube video is private or removed."
+          : code === 153
+            ? "YouTube blocked this embed request. Use ↗ to open on YouTube."
+            : code === 5
+              ? "YouTube player encountered an HTML5 playback error. Try ↻."
+              : "This track is currently unavailable. Try ↻ or ↗ on YouTube.";
     // If embedding is disabled for a YouTube music track, try catalog audio match once.
     if (!triedFallback && song.source === "youtube" && !isYouTubePodcast(song)) {
       triedFallback = true;
@@ -930,7 +957,7 @@ setYtEngineCallbacks({
           setState({
             isLoading: false,
             isPlaying: false,
-            error: "This video restricts embedded playback. Try another track.",
+            error: reason,
           });
         }
       });
@@ -940,7 +967,7 @@ setYtEngineCallbacks({
       setState({
         isLoading: false,
         isPlaying: false,
-        error: "This track is currently unavailable. Try another episode.",
+        error: reason,
       });
     }
   },

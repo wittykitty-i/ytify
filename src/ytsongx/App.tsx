@@ -1,4 +1,4 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import "./ytsongx.css";
 import {
   CATEGORIES,
@@ -31,6 +31,7 @@ import {
   playPrev,
   playSong,
   preloadYtApi,
+  reloadYtPlayback,
   removeFromQueue,
   removeSongFromPlaylist,
   saveImportedPlaylist,
@@ -48,7 +49,7 @@ import {
   togglePlay,
   toggleShuffle,
 } from "./audioStore";
-import BrandLogo from "./components/BrandLogo";
+import BrandLogo, { BrandWordmark } from "./components/BrandLogo";
 import Footer from "./components/Footer";
 import {
   MusicChannelsShelf,
@@ -59,6 +60,101 @@ import PlayerBar from "./components/PlayerBar";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
+const BASE_ORIGIN = "https://ytsongx.vercel.app";
+
+const VIEW_SEO: Record<AppView, { path: string; title: string; description: string }> = {
+  home: {
+    path: "/",
+    title: "YTSongX — Pure Audio. Every Beat of India.",
+    description:
+      "Stream Trending, Hindi, Kannada, Telugu, Tamil, Punjabi & Malayalam songs, official music labels, and Indian podcasts on YTSongX. No account needed.",
+  },
+  podcasts: {
+    path: "/podcasts",
+    title: "Indian Podcasts — YTSongX",
+    description:
+      "Listen to popular Indian YouTube Podcasts across 16 niches and Audio Shows in Hindi, Kannada, Telugu, Tamil, Finance, Tech, Comedy, and Stories.",
+  },
+  search: {
+    path: "/search",
+    title: "Search Music & Podcasts — YTSongX",
+    description:
+      "Search Indian songs, albums, artists, official music channels, and full-length podcasts instantly on YTSongX.",
+  },
+  library: {
+    path: "/library",
+    title: "Your Library & Playlists — YTSongX",
+    description:
+      "Manage your local playlists and import YouTube or YouTube Music playlists directly inside your browser with zero accounts.",
+  },
+  favorites: {
+    path: "/favorites",
+    title: "Favorites — YTSongX",
+    description:
+      "Your saved favorite Indian songs and podcast episodes stored privately in your browser on YTSongX.",
+  },
+  history: {
+    path: "/history",
+    title: "Listening History — YTSongX",
+    description: "Recently played songs and podcast episodes stored locally on your device.",
+  },
+  settings: {
+    path: "/settings",
+    title: "Settings — YTSongX",
+    description: "Customize audio quality, artwork color style, and playback settings on YTSongX.",
+  },
+  queue: {
+    path: "/queue",
+    title: "Up Next Queue — YTSongX",
+    description: "View and manage your current YTSongX playback queue.",
+  },
+  about: {
+    path: "/about",
+    title: "About YTSongX — Pure Audio. Every Beat of India.",
+    description:
+      "Learn about YTSongX, an independent, privacy-first web audio player created by Kaushik Bangera for Indian music and podcasts.",
+  },
+  privacy: {
+    path: "/privacy",
+    title: "Privacy Policy — YTSongX",
+    description:
+      "Read YTSongX's privacy-first policy. No accounts, no tracking, and browser-only storage for your library and preferences.",
+  },
+  terms: {
+    path: "/terms",
+    title: "Terms & Conditions — YTSongX",
+    description: "Terms and conditions for using YTSongX, an independent web audio player.",
+  },
+  disclaimer: {
+    path: "/disclaimer",
+    title: "Disclaimer — YTSongX",
+    description:
+      "YTSongX does not host or own copyrighted media. Streams are retrieved from publicly accessible sources.",
+  },
+  contact: {
+    path: "/contact",
+    title: "Contact — YTSongX",
+    description:
+      "Get in touch with YTSongX creator Kaushik Bangera for feedback, bug reports, or rights-holder inquiries.",
+  },
+  sitemap: {
+    path: "/sitemap",
+    title: "Sitemap — YTSongX",
+    description:
+      "Browse the complete YTSongX HTML sitemap, regional Indian music feeds, podcast categories, and XML sitemap files.",
+  },
+};
+
+function viewFromPathname(pathname: string): AppView {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  for (const [k, meta] of Object.entries(VIEW_SEO) as Array<
+    [AppView, { path: string }]
+  >) {
+    if (meta.path === clean) return k;
+  }
+  return "home";
+}
+
 interface FeedResponse {
   category: string;
   title: string;
@@ -67,7 +163,15 @@ interface FeedResponse {
 }
 
 export default function App() {
-  const [view, setView] = createSignal<AppView>("home");
+  const initialParams =
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const initialQuery = initialParams?.get("q")?.trim() || "";
+  const initialView: AppView = initialQuery
+    ? "search"
+    : typeof window !== "undefined"
+      ? viewFromPathname(window.location.pathname)
+      : "home";
+  const [view, setView] = createSignal<AppView>(initialView);
   const [category, setCategory] = createSignal<CategoryKey>("trending");
   const [feedTitle, setFeedTitle] = createSignal("Trending Across India");
   const [featured, setFeatured] = createSignal<FeaturedCard[]>([]);
@@ -142,7 +246,8 @@ export default function App() {
       v === "privacy" ||
       v === "terms" ||
       v === "disclaimer" ||
-      v === "contact"
+      v === "contact" ||
+      v === "sitemap"
     ) {
       return v;
     }
@@ -576,12 +681,48 @@ export default function App() {
     CATEGORIES.find((c) => c.key === category())?.label || "Trending";
 
   onMount(() => {
+    if (initialQuery) {
+      setSearchInput(initialQuery);
+      void runSearch();
+    } else if (initialView === "podcasts") {
+      void loadPodcasts("trending");
+    }
+
+    const onPopState = () => {
+      setView(viewFromPathname(window.location.pathname));
+    };
+    window.addEventListener("popstate", onPopState);
+    onCleanup(() => window.removeEventListener("popstate", onPopState));
+
     void loadCategory("trending");
     void loadYouTubePodcasts("all");
     void loadMusicChannels();
     // Pre-warm YouTube IFrame API so clicking any podcast or YouTube song
     // starts immediately inside the user's click gesture.
     void preloadYtApi().catch(() => {});
+  });
+
+  createEffect(() => {
+    const v = view();
+    const meta = VIEW_SEO[v];
+    if (!meta || typeof document === "undefined") return;
+
+    document.title = meta.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute("content", meta.description);
+
+    const canonicalUrl = `${BASE_ORIGIN}${meta.path}`;
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) canonicalEl.setAttribute("href", canonicalUrl);
+
+    const activeQ = lastQuery() || (v === "search" ? initialQuery : "");
+    const nextUrl =
+      v === "search" && activeQ
+        ? `${meta.path}?q=${encodeURIComponent(activeQ)}`
+        : meta.path;
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState({}, "", nextUrl);
+    }
   });
 
   function renderTrackTable(
@@ -715,7 +856,7 @@ export default function App() {
           >
             <BrandLogo isPlaying={state.isPlaying} size={36} />
             <span class="ytx-brand-stack">
-              <span class="ytx-brand-wordmark">YTSongX</span>
+              <BrandWordmark isPlaying={state.isPlaying} size="md" />
               <span class="ytx-brand-sub">Pure Audio · India</span>
             </span>
           </button>
@@ -869,9 +1010,7 @@ export default function App() {
             >
               <BrandLogo isPlaying={state.isPlaying} size={32} />
               <span class="ytx-brand-stack">
-                <span class="ytx-brand-wordmark" style={{ "font-size": "1rem" }}>
-                  YTSongX
-                </span>
+                <BrandWordmark isPlaying={state.isPlaying} size="sm" />
               </span>
             </button>
             <form
@@ -2199,12 +2338,40 @@ export default function App() {
       >
         <div class="ytx-yt-dock-bar">
           <span class="ytx-yt-dock-label">
-            <span class="ytx-yt-dot" aria-hidden="true" />
+            <span
+              class="ytx-yt-dot"
+              classList={{
+                "is-playing": state.isPlaying,
+                "is-loading": state.isLoading && !state.isPlaying,
+              }}
+              aria-hidden="true"
+            />
             <span class="truncate">
               {state.current?.title || "YouTube Audio"}
             </span>
           </span>
           <div class="ytx-yt-dock-btns">
+            <button
+              type="button"
+              class="ytx-yt-ctrl"
+              aria-label="Reload player"
+              title="Reload player (use privacy-enhanced mode)"
+              onClick={() => reloadYtPlayback()}
+            >
+              ↻
+            </button>
+            <Show when={state.current?.source === "youtube" && state.current?.rawId}>
+              <a
+                class="ytx-yt-ctrl"
+                href={`https://www.youtube.com/watch?v=${encodeURIComponent(state.current!.rawId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open on YouTube"
+                title="Open on YouTube"
+              >
+                ↗
+              </a>
+            </Show>
             <button
               type="button"
               class="ytx-yt-ctrl"

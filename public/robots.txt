@@ -1,0 +1,11 @@
+# YTSongX — Pure Audio. Every Beat of India.
+# https://ytsongx.vercel.app/
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /sw.js
+
+Host: https://ytsongx.vercel.app
+Sitemap: https://ytsongx.vercel.app/sitemap.xml
+Sitemap: https://ytsongx.vercel.app/sitemap-index.xml

@@ -53,7 +53,8 @@ export type AppView =
   | "privacy"
   | "terms"
   | "disclaimer"
-  | "contact";
+  | "contact"
+  | "sitemap";
 
 export type AudioQuality = "48" | "96" | "160" | "320";
 export type CoverStyle = "mono" | "color";

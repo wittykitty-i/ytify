@@ -1,7 +1,13 @@
 import { For, Show } from "solid-js";
-import type { AppView } from "../types";
+import { CATEGORIES, PODCAST_TOPICS, YT_PODCAST_NICHES, type AppView } from "../types";
 
-export type LegalPageKey = "about" | "privacy" | "terms" | "disclaimer" | "contact";
+export type LegalPageKey =
+  | "about"
+  | "privacy"
+  | "terms"
+  | "disclaimer"
+  | "contact"
+  | "sitemap";
 
 interface LegalPagesProps {
   page: LegalPageKey;
@@ -19,6 +25,7 @@ const PAGE_TABS: Array<{ key: LegalPageKey; label: string }> = [
   { key: "terms", label: "Terms & Conditions" },
   { key: "disclaimer", label: "Disclaimer" },
   { key: "contact", label: "Contact" },
+  { key: "sitemap", label: "Sitemap" },
 ];
 
 export default function LegalPages(props: LegalPagesProps) {
@@ -397,6 +404,218 @@ export default function LegalPages(props: LegalPagesProps) {
               {SITE_URL}
             </a>
           </p>
+        </div>
+      </Show>
+
+      <Show when={props.page === "sitemap"}>
+        <div class="ytx-doc-hero">
+          <span class="ytx-doc-badge">Index &amp; Navigation</span>
+          <h1>YTSongX Sitemap</h1>
+          <p class="ytx-doc-lead">
+            Complete directory of YTSongX pages, regional Indian music feeds,
+            podcast niches, official music channels, and search engine indexing
+            files.
+          </p>
+        </div>
+
+        <div class="ytx-doc-grid">
+          <div class="ytx-doc-card">
+            <span class="ytx-doc-badge">Main Pages</span>
+            <h3>Explore YTSongX</h3>
+            <ul class="ytx-doc-list">
+              <li>
+                <a
+                  href="/"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("home");
+                  }}
+                >
+                  Home — Discover Trending &amp; Indian Music
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/podcasts"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("podcasts");
+                  }}
+                >
+                  Podcasts — YouTube Podcasts &amp; Audio Shows
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/search"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("search");
+                  }}
+                >
+                  Search — Songs, Artists, Albums &amp; Podcasts
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/library"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("library");
+                  }}
+                >
+                  Library — Saved Playlists &amp; YT/YTM Import
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/favorites"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("favorites");
+                  }}
+                >
+                  Favorites — Liked Songs &amp; Episodes
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="ytx-doc-card">
+            <span class="ytx-doc-badge">Legal &amp; Info</span>
+            <h3>Policies &amp; Support</h3>
+            <ul class="ytx-doc-list">
+              <li>
+                <a
+                  href="/about"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("about");
+                  }}
+                >
+                  About YTSongX
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/privacy"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("privacy");
+                  }}
+                >
+                  Privacy Policy
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/terms"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("terms");
+                  }}
+                >
+                  Terms &amp; Conditions
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/disclaimer"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("disclaimer");
+                  }}
+                >
+                  Disclaimer
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/contact"
+                  class="ytx-doc-inline-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    props.onNavigate("contact");
+                  }}
+                >
+                  Contact ({CREATOR_NAME})
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="ytx-doc-grid">
+          <div class="ytx-doc-card">
+            <span class="ytx-doc-badge">Music Feeds</span>
+            <h3>Indian Languages &amp; Charts</h3>
+            <p>{CATEGORIES.map((c) => c.label).join(" · ")}</p>
+          </div>
+
+          <div class="ytx-doc-card">
+            <span class="ytx-doc-badge">Podcasts</span>
+            <h3>Podcast Categories</h3>
+            <p>
+              <strong>YouTube Podcasts (16):</strong>{" "}
+              {YT_PODCAST_NICHES.map((n) => n.label).join(" · ")}
+            </p>
+            <p>
+              <strong>Audio Shows (9):</strong>{" "}
+              {PODCAST_TOPICS.map((t) => t.label).join(" · ")}
+            </p>
+          </div>
+        </div>
+
+        <div class="ytx-doc-card">
+          <span class="ytx-doc-badge">Search Engine &amp; Crawler Files</span>
+          <h3>XML Sitemaps &amp; Indexing Endpoints</h3>
+          <ul class="ytx-doc-list">
+            <li>
+              <a href="/sitemap.xml" target="_blank" rel="noreferrer" class="ytx-doc-inline-link">
+                /sitemap.xml
+              </a>{" "}
+              — Primary XML sitemap with image metadata
+            </li>
+            <li>
+              <a href="/sitemap-index.xml" target="_blank" rel="noreferrer" class="ytx-doc-inline-link">
+                /sitemap-index.xml
+              </a>{" "}
+              — Sitemap index for Google &amp; Bing Search Console
+            </li>
+            <li>
+              <a href="/robots.txt" target="_blank" rel="noreferrer" class="ytx-doc-inline-link">
+                /robots.txt
+              </a>{" "}
+              — Search crawler rules and sitemap references
+            </li>
+            <li>
+              <a href="/llms.txt" target="_blank" rel="noreferrer" class="ytx-doc-inline-link">
+                /llms.txt
+              </a>{" "}
+              — AI &amp; LLM discovery summary
+            </li>
+            <li>
+              <a href="/opensearch.xml" target="_blank" rel="noreferrer" class="ytx-doc-inline-link">
+                /opensearch.xml
+              </a>{" "}
+              — Browser search engine descriptor
+            </li>
+            <li>
+              <a href="/humans.txt" target="_blank" rel="noreferrer" class="ytx-doc-inline-link">
+                /humans.txt
+              </a>{" "}
+              — Creator &amp; site credits
+            </li>
+          </ul>
         </div>
       </Show>
     </article>

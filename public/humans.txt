@@ -1,0 +1,14 @@
+/* TEAM */
+Creator & Developer: Kaushik Bangera
+Contact: Kaushik.bangera@myyahoo.com
+Site: https://ytsongx.vercel.app/
+Location: India
+
+/* SITE */
+Name: YTSongX
+Tagline: Pure Audio. Every Beat of India.
+Last update: 2026-12-23
+Language: English / Hindi / Kannada / Telugu / Tamil / Punjabi / Malayalam
+Standards: HTML5, CSS3, TypeScript, PWA, Schema.org JSON-LD
+Components: SolidJS, Vite, YouTube IFrame API
+Hosting: Vercel

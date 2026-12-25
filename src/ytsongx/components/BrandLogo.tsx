@@ -5,15 +5,26 @@ interface BrandLogoProps {
   size?: number;
 }
 
+const WAVE_BARS = [
+  { x: 16.5, y: 26, h: 12, delay: "0s", cls: "b1" },
+  { x: 23.25, y: 19.5, h: 25, delay: "0.14s", cls: "b2" },
+  { x: 30, y: 14, h: 36, delay: "0.28s", cls: "b3" },
+  { x: 36.75, y: 21, h: 22, delay: "0.42s", cls: "b4" },
+  { x: 43.5, y: 25, h: 14, delay: "0.56s", cls: "b5" },
+] as const;
+
 export default function BrandLogo(props: BrandLogoProps) {
   const uid = createUniqueId();
   const size = () => props.size || 40;
 
-  const badgeGrad = `ytx-badge-${uid}`;
-  const ribbonGrad = `ytx-ribbon-${uid}`;
+  const bgGrad = `ytx-bg-${uid}`;
   const rimGrad = `ytx-rim-${uid}`;
-  const glossGrad = `ytx-gloss-${uid}`;
-  const glowGrad = `ytx-glow-${uid}`;
+  const waveGrad = `ytx-wave-${uid}`;
+  const coralBloom = `ytx-coral-${uid}`;
+  const violetBloom = `ytx-violet-${uid}`;
+  const sheenGrad = `ytx-sheen-${uid}`;
+  const clipId = `ytx-clip-${uid}`;
+  const barGlow = `ytx-barglow-${uid}`;
 
   return (
     <span
@@ -22,6 +33,8 @@ export default function BrandLogo(props: BrandLogoProps) {
       style={{ width: `${size()}px`, height: `${size()}px` }}
       aria-hidden="true"
     >
+      {/* Smooth ambient outer halo ring */}
+      <span class="ytx-logo-aura" />
       <svg
         viewBox="0 0 64 64"
         width={size()}
@@ -30,137 +43,159 @@ export default function BrandLogo(props: BrandLogoProps) {
         fill="none"
       >
         <defs>
-          {/* Deep obsidian-indigo studio badge gradient */}
-          <linearGradient id={badgeGrad} x1="8" y1="4" x2="56" y2="62" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#27223d" />
-            <stop offset="52%" stop-color="#151324" />
-            <stop offset="100%" stop-color="#0d0c16" />
+          <clipPath id={clipId}>
+            <rect x="2" y="2" width="60" height="60" rx="16.5" />
+          </clipPath>
+
+          {/* Precision obsidian-slate studio surface */}
+          <linearGradient id={bgGrad} x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#221e35" />
+            <stop offset="48%" stop-color="#12111d" />
+            <stop offset="100%" stop-color="#090810" />
           </linearGradient>
 
-          {/* Signature YTSongX coral-rose to electric violet audio ribbon */}
-          <linearGradient id={ribbonGrad} x1="12" y1="48" x2="52" y2="12" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ff3b5c" />
-            <stop offset="52%" stop-color="#ff6e61" />
-            <stop offset="100%" stop-color="#a855f7" />
+          {/* Crisp hairline anodized rim */}
+          <linearGradient id={rimGrad} x1="2" y1="2" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.42)" />
+            <stop offset="35%" stop-color="rgba(255,59,92,0.5)" />
+            <stop offset="70%" stop-color="rgba(255,110,97,0.28)" />
+            <stop offset="100%" stop-color="rgba(168,85,247,0.58)" />
           </linearGradient>
 
-          {/* Subtle luminous bezel rim */}
-          <linearGradient id={rimGrad} x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.34)" />
-            <stop offset="48%" stop-color="rgba(255,59,92,0.45)" />
-            <stop offset="100%" stop-color="rgba(168,85,247,0.5)" />
+          {/* Signature coral -> rose -> violet waveform gradient */}
+          <linearGradient id={waveGrad} x1="16" y1="48" x2="48" y2="14" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ff3358" />
+            <stop offset="46%" stop-color="#ff6b6b" />
+            <stop offset="78%" stop-color="#d946ef" />
+            <stop offset="100%" stop-color="#8b5cf6" />
           </linearGradient>
 
-          {/* Soft glass sheen at top edge */}
-          <linearGradient id={glossGrad} x1="32" y1="3" x2="32" y2="28" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.18)" />
+          {/* Dual corner studio lighting blooms */}
+          <radialGradient id={coralBloom} cx="14" cy="52" r="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="rgba(255,59,92,0.34)" />
+            <stop offset="100%" stop-color="rgba(255,59,92,0)" />
+          </radialGradient>
+          <radialGradient id={violetBloom} cx="52" cy="12" r="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="rgba(139,92,246,0.36)" />
+            <stop offset="100%" stop-color="rgba(139,92,246,0)" />
+          </radialGradient>
+
+          {/* Diagonal live glass sheen */}
+          <linearGradient id={sheenGrad} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+            <stop offset="50%" stop-color="rgba(255,255,255,0.2)" />
             <stop offset="100%" stop-color="rgba(255,255,255,0)" />
           </linearGradient>
 
-          {/* Ambient inner coral bloom */}
-          <radialGradient id={glowGrad} cx="32" cy="34" r="24" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="rgba(255,59,92,0.28)" />
-            <stop offset="60%" stop-color="rgba(168,85,247,0.1)" />
-            <stop offset="100%" stop-color="rgba(168,85,247,0)" />
-          </radialGradient>
+          {/* Subtle crisp glow behind center waveform */}
+          <filter id={barGlow} x="-35%" y="-35%" width="170%" height="170%">
+            <feGaussianBlur stdDeviation="1.8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
 
-        {/* Subtle expanding sound halo (active when playing) */}
-        <rect
-          class="ytx-logo-halo"
-          x="2"
-          y="2"
-          width="60"
-          height="60"
-          rx="18"
-          stroke={`url(#${ribbonGrad})`}
-          stroke-width="1.6"
-        />
+        {/* Rounded-squircle dark chassis */}
+        <rect x="2" y="2" width="60" height="60" rx="16.5" fill={`url(#${bgGrad})`} />
 
-        {/* Rounded-squircle studio chassis */}
+        {/* Ambient interior lighting + live sheen clipped to chassis */}
+        <g clip-path={`url(#${clipId})`}>
+          <rect class="ytx-logo-bloom" x="2" y="2" width="60" height="60" fill={`url(#${coralBloom})`} />
+          <rect class="ytx-logo-bloom bloom-v" x="2" y="2" width="60" height="60" fill={`url(#${violetBloom})`} />
+
+          {/* Subtle micro top highlight bevel */}
+          <path
+            d="M 18 3 H 46 C 54.3 3 61 9.7 61 18 V 19 C 45 24 19 24 3 19 V 18 C 3 9.7 9.7 3 18 3 Z"
+            fill="rgba(255,255,255,0.065)"
+          />
+
+          {/* Fine diagonal light sweep animating across the glass */}
+          <rect
+            class="ytx-logo-sheen"
+            x="-28"
+            y="-14"
+            width="20"
+            height="92"
+            transform="skewX(-22)"
+            fill={`url(#${sheenGrad})`}
+          />
+        </g>
+
+        {/* Crisp inner studio hairline ring */}
         <rect
-          x="3"
-          y="3"
-          width="58"
-          height="58"
-          rx="17"
-          fill={`url(#${badgeGrad})`}
+          x="2.75"
+          y="2.75"
+          width="58.5"
+          height="58.5"
+          rx="15.75"
           stroke={`url(#${rimGrad})`}
-          stroke-width="1.4"
+          stroke-width="1.35"
         />
 
-        {/* Soft internal color bloom */}
-        <rect x="4" y="4" width="56" height="56" rx="16" fill={`url(#${glowGrad})`} />
+        {/* Sculpted 5-bar live acoustic waveform */}
+        <g class="ytx-eq-group" filter={`url(#${barGlow})`}>
+          {WAVE_BARS.map((bar) => (
+            <rect
+              class={`ytx-eq-bar ${bar.cls}`}
+              x={bar.x}
+              y={bar.y}
+              width="4.2"
+              height={bar.h}
+              rx="2.1"
+              fill={`url(#${waveGrad})`}
+              style={{ "--bd": bar.delay }}
+            />
+          ))}
+        </g>
 
-        {/* Subtle top glass reflection */}
-        <path
-          d="M 19 4.5 H 45 C 52.8 4.5 59 10.7 59 18.5 V 22 C 44 27 20 27 5 22 V 18.5 C 5 10.7 11.2 4.5 19 4.5 Z"
-          fill={`url(#${glossGrad})`}
-        />
-
-        {/* Micro acoustic arcs framing the clef */}
-        <path
-          class="ytx-clef-wave wave-left"
-          d="M 12.5 31.5 C 10.6 28.8 10.6 25.2 12.5 22.5"
-          stroke="rgba(255,110,97,0.52)"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        />
-        <path
-          class="ytx-clef-wave wave-right"
-          d="M 51.5 31.5 C 53.4 28.8 53.4 25.2 51.5 22.5"
-          stroke="rgba(168,85,247,0.55)"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        />
-
-        {/* Continuous flowing clef / note ribbon */}
-        <path
-          class="ytx-clef-stroke"
-          pathLength="100"
-          d="M 26 42.5 C 26 51.5, 13.5 52.5, 13.5 44.5 C 13.5 38, 21.5 37.5, 26 42.5 L 26 23 C 26 11, 44.5 11, 44.5 23.5 C 44.5 33, 34.8 34.5, 32.8 26.2"
-          stroke={`url(#${ribbonGrad})`}
-          stroke-width="4.9"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-
-        {/* Animated white shimmer pulse flowing along the ribbon while playing */}
-        <path
-          class="ytx-clef-shimmer"
-          pathLength="100"
-          d="M 26 42.5 C 26 51.5, 13.5 52.5, 13.5 44.5 C 13.5 38, 21.5 37.5, 26 42.5 L 26 23 C 26 11, 44.5 11, 44.5 23.5 C 44.5 33, 34.8 34.5, 32.8 26.2"
-          stroke="#ffffff"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-
-        {/* Glowing inner note-head bulb */}
+        {/* Tiny luminous center core highlight for depth */}
         <circle
-          class="ytx-clef-bulb"
-          cx="32.8"
-          cy="25"
-          r="4.2"
-          fill="#ffffff"
-        />
-
-        {/* Flanking rhythmic equalizer dots */}
-        <circle
-          class="ytx-clef-dot dot-left"
-          cx="17.5"
-          cy="24.5"
-          r="2.6"
-          fill="#ff6e61"
-        />
-        <circle
-          class="ytx-clef-dot dot-right"
-          cx="49.2"
-          cy="27"
-          r="2.4"
-          fill="#c084fc"
+          class="ytx-eq-core"
+          cx="32.1"
+          cy="32"
+          r="1.35"
+          fill="rgba(255,255,255,0.88)"
         />
       </svg>
+    </span>
+  );
+}
+
+const WORDMARK_LETTERS = ["Y", "T", "S", "o", "n", "g", "X"] as const;
+
+interface BrandWordmarkProps {
+  isPlaying?: boolean;
+  size?: "sm" | "md" | "lg";
+  withDot?: boolean;
+}
+
+export function BrandWordmark(props: BrandWordmarkProps) {
+  return (
+    <span
+      class="ytx-wordmark"
+      classList={{
+        "is-playing": Boolean(props.isPlaying),
+        "is-sm": props.size === "sm",
+        "is-lg": props.size === "lg",
+      }}
+      aria-label="YTSongX"
+    >
+      {WORDMARK_LETTERS.map((ch, idx) => (
+        <span
+          class="ytx-wm-ch"
+          classList={{
+            "is-accent-x": ch === "X",
+            "is-yt": idx < 2,
+          }}
+          style={{ "--li": String(idx) }}
+          aria-hidden="true"
+        >
+          {ch}
+        </span>
+      ))}
+      {props.withDot && <span class="ytx-ft-dot" aria-hidden="true">.</span>}
     </span>
   );
 }

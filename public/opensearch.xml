@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>YTSongX</ShortName>
+  <Description>Search Indian songs, artists, albums, music channels, and podcasts on YTSongX.</Description>
+  <Tags>indian music audio podcasts hindi kannada telugu tamil punjabi malayalam</Tags>
+  <Contact>Kaushik.bangera@myyahoo.com</Contact>
+  <Url type="text/html" template="https://ytsongx.vercel.app/?q={searchTerms}" />
+  <Image width="32" height="32" type="image/png">https://ytsongx.vercel.app/favicon-32x32.png</Image>
+  <Image width="192" height="192" type="image/png">https://ytsongx.vercel.app/logo192.png</Image>
+  <InputEncoding>UTF-8</InputEncoding>
+  <OutputEncoding>UTF-8</OutputEncoding>
+</OpenSearchDescription>

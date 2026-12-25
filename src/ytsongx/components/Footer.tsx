@@ -1,5 +1,5 @@
 import type { AppView } from "../types";
-import BrandLogo from "./BrandLogo";
+import BrandLogo, { BrandWordmark } from "./BrandLogo";
 
 interface FooterProps {
   isPlaying: boolean;
@@ -9,7 +9,27 @@ interface FooterProps {
 const CREATOR_NAME = "Kaushik Bangera";
 const CREATOR_EMAIL = "Kaushik.bangera@myyahoo.com";
 
+function formatUpdatedAt(iso: string): string {
+  try {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    return new Intl.DateTimeFormat(undefined, {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  } catch {
+    return iso;
+  }
+}
+
 export default function Footer(props: FooterProps) {
+  const appVersion = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "1.0.0";
+  const lastUpdated =
+    typeof __APP_UPDATED__ === "string" ? formatUpdatedAt(__APP_UPDATED__) : "";
+
   function go(view: AppView) {
     props.onNavigate(view);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -26,10 +46,8 @@ export default function Footer(props: FooterProps) {
               class="ytx-ft-brand"
               onClick={() => go("home")}
             >
-              <BrandLogo isPlaying={props.isPlaying} size={36} />
-              <span class="ytx-ft-wordmark">
-                YTSONGX<span class="ytx-ft-dot">.</span>
-              </span>
+              <BrandLogo isPlaying={props.isPlaying} size={38} />
+              <BrandWordmark isPlaying={props.isPlaying} size="lg" withDot />
             </button>
             <p class="ytx-ft-desc">
               Pure Audio. Every Beat of India. Minimal, distraction-free web
@@ -164,6 +182,15 @@ export default function Footer(props: FooterProps) {
               </svg>
               <span>Contact</span>
             </button>
+            <button type="button" class="ytx-ft-link" onClick={() => go("sitemap")}>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <rect x="3" y="17" width="6" height="4" rx="1" />
+                <rect x="15" y="17" width="6" height="4" rx="1" />
+                <path d="M12 7v5M6 17v-3a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3" />
+              </svg>
+              <span>Sitemap</span>
+            </button>
           </div>
         </div>
 
@@ -174,7 +201,17 @@ export default function Footer(props: FooterProps) {
           <div class="ytx-ft-meta">
             <span>&copy; 2026 YTSongX</span>
             <span aria-hidden="true">·</span>
-            <span class="ytx-ft-ver">v1.0.0</span>
+            <span class="ytx-ft-ver" title={`Version ${appVersion}`}>
+              v{appVersion}
+            </span>
+            {lastUpdated && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span class="ytx-ft-updated">
+                  Updated {lastUpdated}
+                </span>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span>Pure Audio. Every Beat of India.</span>
           </div>

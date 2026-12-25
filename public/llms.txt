@@ -1,0 +1,51 @@
+# YTSongX
+
+> Pure Audio. Every Beat of India. An independent, privacy-first, distraction-free web audio streaming player for Indian music, official Indian music channels, and full-length Indian podcasts.
+
+Canonical URL: https://ytsongx.vercel.app/
+Creator: Kaushik Bangera (Kaushik.bangera@myyahoo.com)
+Version: Auto-incremented per build (displayed with last-updated timestamp in the footer)
+
+## Highlights
+- No account, no login, no server-side tracking or telemetry
+- 100% browser-local storage for favorites, custom playlists, history, and preferences
+- Dual playback engine: direct HTTPS audio streaming plus collapsible YouTube & Podcast IFrame player dock
+- Light frosted pearl-lavender interface with monochrome-to-color hover reveal and animated mixed-case YTSongX wordmark
+- Responsive desktop 3-column layout and mobile web app (PWA)
+
+## Supported Music Languages & Charts
+- Trending India
+- Top 50
+- Hindi
+- Kannada
+- Telugu
+- Tamil
+- Punjabi
+- Malayalam
+- YouTube & YouTube Music playlist import
+
+## Popular Indian Podcasts
+- YouTube Podcasts (16 niches): All, Finance, Spiritual, Generational, Tech, Comedy, Stories, Motivation, Health, History, News, Sports, Hindi, Kannada, Telugu, Tamil
+- Audio Shows (Apple Podcasts India RSS, 9 topics): Top India, Hindi, Kannada, Telugu, Tamil, Finance & Business, Tech & Startups, Stories & Mythology, Comedy & Culture
+
+## Featured Official Indian Music Channels (12)
+- T-Series (@tseries)
+- Sony Music India (@SonyMusicIndia)
+- Saregama Music (@SaregamaMusic)
+- Zee Music Company (@zeemusiccompany)
+- YRF (@yrf)
+- Aditya Music (@adityamusic)
+- Anand Audio (@AnandAudio)
+- Lahari Music (@LahariMusicIndia)
+- Tips Official (@tipsofficial)
+- Think Music India (@thinkmusicofficial)
+- Speed Records (@speedrecords)
+- Times Music (@timesmusicindia)
+
+## Disclaimer
+YTSongX is an independent web-based audio player and is not affiliated with or endorsed by Google, YouTube, Apple Podcasts, or any streaming platform. YTSongX does not host, own, sell, or promote copyrighted media. All streams are retrieved from publicly accessible sources and remain the property of their respective creators and platforms.
+
+## Links
+- Home: https://ytsongx.vercel.app/
+- Sitemap: https://ytsongx.vercel.app/sitemap.xml
+- Robots: https://ytsongx.vercel.app/robots.txt

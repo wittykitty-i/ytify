@@ -11,6 +11,9 @@ import path from "path";
 const pkg = JSON.parse(
   readFileSync(resolve(import.meta.dirname, "./package.json"), "utf-8"),
 );
+const buildInfo = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "./src/ytsongx/buildInfo.json"), "utf-8"),
+);
 
 export default defineConfig(({ command }) => ({
   base: process.env.VITE_BASE_PATH || "/",
@@ -19,6 +22,8 @@ export default defineConfig(({ command }) => ({
       (file) => file.slice(0, 2),
     ),
     Build: JSON.stringify("v" + pkg.version),
+    __APP_VERSION__: JSON.stringify(buildInfo.version || "1.0.0"),
+    __APP_UPDATED__: JSON.stringify(buildInfo.updatedAt || new Date().toISOString()),
   },
   build: {
     target: "esnext",
@@ -86,9 +91,25 @@ export default defineConfig(({ command }) => ({
         "logo512.png",
         "ytsongx-logo.jpg",
         "ytify_banner.webp",
+        "robots.txt",
+        "sitemap.xml",
+        "sitemap-index.xml",
+        "llms.txt",
+        "humans.txt",
+        "browserconfig.xml",
+        "opensearch.xml",
       ],
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/robots\.txt$/,
+          /^\/sitemap\.xml$/,
+          /^\/sitemap-index\.xml$/,
+          /^\/llms\.txt$/,
+          /^\/humans\.txt$/,
+          /^\/browserconfig\.xml$/,
+          /^\/opensearch\.xml$/,
+        ],
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
@@ -144,10 +165,14 @@ const apiMiddleware = (serve: boolean): PluginOption =>
               .replace(/^\/api\//, "")
               .replace(/^\//, "");
 
+            const isApiPrefix = req.url?.startsWith("/api/") ?? false;
+            const acceptsHtml = (req.headers.accept || "").includes("text/html");
             const isKnownEndpoint =
-              endpoints.some(
-                (ep) => path === ep || path.startsWith(`${ep}/`),
-              ) || req.url?.startsWith("/api/");
+              isApiPrefix ||
+              (!acceptsHtml &&
+                endpoints.some(
+                  (ep) => path === ep || path.startsWith(`${ep}/`),
+                ));
 
             if (isKnownEndpoint) {
               const { createLocalAdapter } = await server.ssrLoadModule(
